@@ -1,0 +1,230 @@
+{
+  "version": 2,
+  "scope": "photo-derived graphic and botanical models used by editable arrangement presets",
+  "palettes": {
+    "hydrangea": {
+      "name": "Hydrangea blue",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "swatches": [
+        "#776ce9",
+        "#343cb9",
+        "#1394ba",
+        "#9692f3",
+        "#a1c8e4",
+        "#6c9846",
+        "#101c24"
+      ],
+      "style": {
+        "background": "#101c24",
+        "leaf": "#6c9846",
+        "stem": "#1394ba",
+        "edge": "#343cb9",
+        "frame": "#a1c8e4",
+        "vein": "#a1c8e4",
+        "accent": "#9692f3"
+      },
+      "petal": "#776ce9",
+      "shade": "#343cb9",
+      "inner": "#1394ba",
+      "light": "#a1c8e4",
+      "center": "#6c9846"
+    },
+    "meadow": {
+      "name": "Butterfly meadow",
+      "source": "photos/fluture1.jpg",
+      "swatches": [
+        "#f0e8cb",
+        "#20231f",
+        "#955496",
+        "#816291",
+        "#a25811",
+        "#758da9",
+        "#acbb7d",
+        "#324226",
+        "#1a220a"
+      ],
+      "insectBlue": "#758da9",
+      "style": {
+        "background": "#f0e8cb",
+        "leaf": "#acbb7d",
+        "stem": "#324226",
+        "edge": "#20231f",
+        "frame": "#816291",
+        "vein": "#f0e8cb",
+        "accent": "#a25811"
+      },
+      "petal": "#955496",
+      "shade": "#816291",
+      "inner": "#a25811",
+      "light": "#f0e8cb",
+      "center": "#a25811"
+    },
+    "flemish": {
+      "name": "Flemish dusk",
+      "source": "photos/flemish flowers print.jpg",
+      "swatches": [
+        "#1c1014",
+        "#d3cebe",
+        "#3f2218",
+        "#ac4625",
+        "#465e5a",
+        "#a47e2a",
+        "#acb678",
+        "#180d1b"
+      ],
+      "style": {
+        "background": "#1c1014",
+        "leaf": "#465e5a",
+        "stem": "#465e5a",
+        "edge": "#180d1b",
+        "frame": "#a47e2a",
+        "vein": "#acb678",
+        "accent": "#ac4625"
+      },
+      "petal": "#d3cebe",
+      "shade": "#3f2218",
+      "inner": "#ac4625",
+      "light": "#d3cebe",
+      "center": "#a47e2a"
+    }
+  },
+  "motifs": {
+    "hydrangea-floret": {
+      "name": "Hydrangea floret",
+      "palette": "hydrangea",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "role": "four broad sepals and a small button center",
+      "tiers": [
+        "medium",
+        "small"
+      ]
+    },
+    "hydrangea-head": {
+      "name": "Hydrangea head",
+      "palette": "hydrangea",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "role": "a compact repetition of seven four-lobed florets",
+      "tiers": [
+        "large"
+      ]
+    },
+    "buddleia-spike": {
+      "name": "Lilac flower spike",
+      "palette": "meadow",
+      "source": "photos/fluture1.jpg",
+      "role": "paired small flowers tapering into green terminal buds",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "swallowtail": {
+      "name": "Swallowtail · coada rândunicii",
+      "palette": "meadow",
+      "source": "photos/fluture1.jpg",
+      "role": "triangular cream forewings, scalloped hindwings, paired narrow tails and dark tiger bands",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "striped-tulip": {
+      "name": "Striped tulip cup",
+      "palette": "flemish",
+      "source": "photos/flemish flowers print.jpg",
+      "role": "ivory cupped petals with narrow red-brown flame markings",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "fringed-poppy": {
+      "name": "Fringed poppy",
+      "palette": "flemish",
+      "source": "photos/flemish flowers print.jpg",
+      "role": "an uneven warm corolla around a dark center and fine stamens",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    }
+  },
+  "botanicalMotifs": {
+    "hydrangea-floret-botanical": {
+      "name": "Hydrangea floret · botanical",
+      "palette": "hydrangea",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "role": "four veined sepals around a small button center",
+      "tiers": [
+        "medium",
+        "small"
+      ]
+    },
+    "hydrangea-head-botanical": {
+      "name": "Hydrangea head · botanical",
+      "palette": "hydrangea",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "role": "nineteen irregular florets connected by branching pedicels",
+      "tiers": [
+        "large"
+      ]
+    },
+    "buddleia-spike-botanical": {
+      "name": "Lilac flower spike · botanical",
+      "palette": "meadow",
+      "source": "photos/fluture1.jpg",
+      "role": "twenty-eight small florets on a tapered axis ending in green buds",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "swallowtail-botanical": {
+      "name": "Swallowtail · coada rândunicii · botanical",
+      "palette": "meadow",
+      "source": "photos/fluture1.jpg",
+      "role": "separate forewings and hindwings, wing veins, markings and antennae",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "striped-tulip-botanical": {
+      "name": "Striped tulip cup · botanical",
+      "palette": "flemish",
+      "source": "photos/flemish flowers print.jpg",
+      "role": "a broad layered cup with lobed opening and tapered flame markings",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "fringed-poppy-botanical": {
+      "name": "Fringed poppy · botanical",
+      "palette": "flemish",
+      "source": "photos/flemish flowers print.jpg",
+      "role": "two irregular petal whorls around stamens and a ridged seed center",
+      "tiers": [
+        "large",
+        "medium"
+      ]
+    },
+    "hydrangea-spray-botanical": {
+      "name": "Young hydrangea spray",
+      "palette": "hydrangea",
+      "source": "photos/hydrangeas-7367535.jpg",
+      "role": "seven florets on a branching spray",
+      "tiers": [
+        "medium"
+      ]
+    }
+  },
+  "guidance": {
+    "hydrangea-floret": "Medium or tiny: repeat with small rotations and slight size changes to make a soft, even floral texture.",
+    "hydrangea-head": "Large: one head is a compact group of seven florets. Keep neighboring heads separated by foliage or dark space.",
+    "buddleia-spike": "Medium or large: point along the stem tangent. Repeat with alternating sides; taper the cluster toward its tip.",
+    "swallowtail": "Coada rândunicii: pointed forewings, scalloped hindwings and paired long tails. Dark tiger bands stay readable on pale wings; small blue crescents and orange eyespots come from the Meadow photo. Visit existing large flower heads; never grow on a separate stalk.",
+    "striped-tulip": "Large or medium: alternate the cup orientation along a sweeping stem. Keep each cup visually separate.",
+    "fringed-poppy": "Large or medium: use as a warm focal counterpoint to pale flowers; repeat the fringe, not an identical outline."
+  }
+}

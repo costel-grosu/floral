@@ -1,0 +1,116 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080,
+    "deviceScaleFactor": 1
+  },
+  "browser": "159.0.8154.113",
+  "captures": [
+    {
+      "file": "01-iris-lab.png",
+      "feature": "Art Nouveau motif gallery and finished planar growth",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "02-bas-relief.png",
+      "feature": "Engraved flowers and rounded stems in bas-relief",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "03-mobius-surface.png",
+      "feature": "Planar ornament wrapped around a three-repeat Möbius strip",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "04-botanical-hydrangea.png",
+      "feature": "Photo-derived hydrangea heads, foliage and butterflies",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "05-wild-tidal.png",
+      "feature": "Wild studies with lilies, lotus pods and hosted dragonflies",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "06-growth-diagnostics.png",
+      "feature": "Distance-field heatmap, contours and clearance gradients",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "07-bookshelf.png",
+      "feature": "Saved-study preview, settings and restore controls",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "08-illuminated-pages.png",
+      "feature": "Editable text framed by shared procedural rose motifs",
+      "route": "/manuscript/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "09-tablet-layout.png",
+      "feature": "Landscape tablet format with native PNG and SVG export",
+      "route": "/manuscript/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "10-volume-growth.png",
+      "feature": "Connected three-dimensional hydrangea growth around a reserved column",
+      "route": "/volume/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "11-ginkgo-vase.png",
+      "feature": "Ginkgo fans and gold scrollwork wrapped onto a ceramic vase",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "12-floating-roses.png",
+      "feature": "Layered roses and foliage floating above their support",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "13-butterfly-meadow.png",
+      "feature": "Botanical meadow with lilac flower spikes and hosted swallowtail butterflies",
+      "route": "/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "14-motif-cabinet.png",
+      "feature": "Interactive bamboo and orchid composition with palette, density and SVG controls",
+      "route": "/experiments/",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "file": "15-volume-clearance.png",
+      "feature": "Flemish 3D bouquet with a horizontal clearance slice and reserved central opening",
+      "route": "/volume/",
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "pageErrors": []
+}

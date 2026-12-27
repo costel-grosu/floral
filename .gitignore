@@ -1,0 +1,44 @@
+# Local scratch files, generated exports and reproducible manuscript specimens.
+/tmp/
+/exports/
+/manuscript/previews/
+__pycache__/
+*.py[cod]
+node_modules/
+*.log
+
+# Source references are local-only; redistribution terms are not recorded.
+/references/*.pdf
+/photos/*.jpg
+/photos/*.jpeg
+/photos/*.png
+/photos/*.webp
+/photos/*.heic
+
+# Credentials and machine-specific settings.
+.env
+.env.*
+!.env.example
+!.env.*.example
+.aws/
+.ssh/
+.codex/
+.agents/
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+
+# Editor and operating-system files.
+.idea/
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~

@@ -1,0 +1,22 @@
+{
+  "name": "floral-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8765 --bind 127.0.0.1",
+    "reference": "node scripts/build-reference.mjs",
+    "nouveau:previews": "node scripts/build-nouveau-previews.mjs",
+    "photos:previews": "node scripts/build-photo-motif-sheet.mjs",
+    "photos:arrangements": "node scripts/build-photo-arrangements.mjs",
+    "gallery:previews": "node scripts/build-gallery-previews.mjs",
+    "wild:previews": "node scripts/build-wild-studies.mjs",
+    "manuscript:previews": "node scripts/build-manuscript-previews.mjs",
+    "tablet:previews": "node scripts/build-tablet-previews.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "test:photos": "node --test tests/photo-motifs.test.mjs tests/photo-arrangements.test.mjs",
+    "test:volume": "node --test volume/tests/run.mjs tests/volume-presentation.test.mjs tests/volume-scene.test.mjs",
+    "test:manuscript": "node --test manuscript/tests.mjs manuscript/motif-tests.mjs manuscript/packing-tests.mjs manuscript/tablet-tests.mjs",
+    "test:wild": "node --test tests/wild-studies.test.mjs tests/paired-studies.test.mjs tests/wild-integration.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/arrangements.test.mjs tests/flower-depth.test.mjs tests/composition.test.mjs tests/surfaces.test.mjs tests/presentation.test.mjs tests/performance.test.mjs tests/nouveau.test.mjs tests/canvas.test.mjs tests/bookshelf.test.mjs tests/filigree.test.mjs tests/foliage.test.mjs tests/flower-support.test.mjs tests/photo-motifs.test.mjs tests/swallowtail.test.mjs tests/butterfly-visitors.test.mjs tests/photo-arrangements.test.mjs tests/wild-studies.test.mjs tests/paired-studies.test.mjs tests/wild-integration.test.mjs tests/randomization.test.mjs tests/growth-search.test.mjs tests/growth-worker.test.mjs tests/reverse-artwork.test.mjs tests/palette.test.mjs manuscript/tests.mjs manuscript/motif-tests.mjs manuscript/packing-tests.mjs manuscript/tablet-tests.mjs"
+  }
+}
