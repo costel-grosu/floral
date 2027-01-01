@@ -46,7 +46,8 @@ export async function runNouveauTests({patterns=Object.keys(NOUVEAU),kinds=['arc
     results.push(`${pattern}: composed stages, joined stems, contained motifs, export and deterministic replay`);
   }
   if(!render)return results;
-  const variants=[...new Set([...patterns,...patterns.flatMap(pattern=>NOUVEAU[pattern].companions),'microfloret','seedcluster'])];
+  const focal=studies.flatMap(engine=>engine.events.filter(e=>e.flower?.scaleTier==='large').map(e=>e.flower.variant));
+  const variants=[...new Set([...focal,...patterns.flatMap(pattern=>NOUVEAU[pattern].companions),'microfloret','seedcluster'])];
   runFlowerDepthTests(variants);runSurfaceTests(variants);
   results.push('new flower layers remain separated in flat, low/high relief, floating and bent surface views');
   const scene=await makeHeadlessScene();

@@ -1,20 +1,41 @@
 import {cubic} from './curves.js';
+import {drawLilyFlower,lilyStyle} from './lily-motifs.js';
+import {drawCornflower} from './cornflower-motifs.js';
+import {drawFieldFlower,wheatfieldStyle,fieldVariants} from './wheatfield.js';
+import {drawFieldPrint} from './field-print.js';
 import {PHOTO_PALETTES,PHOTO_PATTERN_PALETTES} from './photo-motifs.js';
 const P=(x,y)=>({x,y,z:0});
 export const NOUVEAU_STYLES={
+  wheatfield:wheatfieldStyle,
+  lily:lilyStyle,
   iris:{leaf:'#4b6c55',edge:'#354e40',stem:'#456149',frame:'#aa8c4c',vein:'#b7ae76',accent:'#ba9851',background:'#f4ecd8'},
   ginkgo:{leaf:'#567e70',edge:'#bdab72',stem:'#b3a16b',frame:'#8c7d4c',vein:'#c1b574',accent:'#d5b875',background:'#132f33'},
   rose:{leaf:'#75835b',edge:'#455c43',stem:'#596343',frame:'#b6a36f',vein:'#c5bb86',accent:'#b6904e',background:'#f0e9d8'}
 };
-export function nouveauFlower(motif,pattern=motif.theme||'iris') {
-  if(!['iris','bud','ginkgo','rose','bellflower','starflower','seedpod','palmette','microfloret','seedcluster'].includes(motif.variant))return null;
+export function nouveauFlower(motif,pattern=motif.theme||'iris',detail=1,palette=null) {
+  if(!fieldVariants.includes(motif.variant)&&!['lily','harebell','iris','bud','ginkgo','rose','bellflower','starflower','seedpod','palmette','microfloret','seedcluster'].includes(motif.variant))return null;
   const shapes=[],r=motif.radius,c=motif.center,angle=motif.angle||0;
   const transform=(points,rotate=0,scale=1)=>points.map(p=>{const a=angle+rotate,x=p.x*r*scale,y=p.y*r*scale;return P(c.x+x*Math.cos(a)-y*Math.sin(a),c.y+x*Math.sin(a)+y*Math.cos(a));});
   const add=(points,fill,stroke,width,layer=0,closed=true,rotate=0,scale=1)=>shapes.push({points:transform(points,rotate,scale),fill,stroke,width:width*r,layer,closed});
   const lens=(root,a,b,tip,d,e)=>[...cubic(root,a,b,tip,20),...cubic(tip,d,e,root,20).slice(1)];
   const ring=(radius,n=64)=>Array.from({length:n+1},(_,i)=>P(radius*Math.cos(i*Math.PI*2/n),radius*Math.sin(i*Math.PI*2/n)));
+  if(fieldVariants.includes(motif.variant)){
+    if(motif.book)drawFieldPrint(motif,add,detail);
+    else drawFieldFlower(motif.variant,add,detail,palette?.pinkCornflower,motif.distant);
+    return shapes;
+  }
+  if(motif.variant==='lily'||motif.variant==='harebell'){
+    const blue=motif.variant===palette?.blueFlower;
+    if(blue&&palette.cornflower){
+      const {petal,rose,blush,secondaryPetal,azure,ice,ink}=lilyStyle;
+      const paints=motif.variant==='lily'?{face:petal,shadow:rose,light:blush,ink}:{face:secondaryPetal,shadow:azure,light:ice,ink};
+      drawCornflower(add,detail,paints,motif.variant==='harebell',palette.cornflower);
+    }else drawLilyFlower(motif.variant,add,detail,blue&&!!palette.blue);
+    return shapes;
+  }
   const photoPalette=PHOTO_PALETTES[PHOTO_PATTERN_PALETTES[pattern]];
-  const tones=photoPalette?{petal:photoPalette.light,inner:photoPalette.petal,edge:photoPalette.style.edge,gold:photoPalette.center}:pattern==='ginkgo'?{petal:'#d5c795',inner:'#9eae82',edge:'#6d805e',gold:'#c3a45f'}:pattern==='rose'?{petal:'#eed0a7',inner:'#d3a184',edge:'#80624b',gold:'#b4874b'}:{petal:'#e9dfba',inner:'#b6a1c4',edge:'#70616e',gold:'#c2a15c'};
+  const tones=pattern==='lily'?{petal:motif.variant==='starflower'?lilyStyle.secondaryPetal:lilyStyle.petal,inner:lilyStyle.blush,edge:lilyStyle.ink,gold:lilyStyle.accent}:
+    photoPalette?{petal:photoPalette.light,inner:photoPalette.petal,edge:photoPalette.style.edge,gold:photoPalette.center}:pattern==='ginkgo'?{petal:'#d5c795',inner:'#9eae82',edge:'#6d805e',gold:'#c3a45f'}:pattern==='rose'?{petal:'#eed0a7',inner:'#d3a184',edge:'#80624b',gold:'#b4874b'}:{petal:'#e9dfba',inner:'#b6a1c4',edge:'#70616e',gold:'#c2a15c'};
   if(motif.variant==='microfloret'){
     const points=Array.from({length:61},(_,i)=>{const a=i/60*Math.PI*2,radius=.68+.20*Math.cos(a*5);return P(radius*Math.cos(a),radius*Math.sin(a));});
     add(points,tones.petal,tones.edge,.045);

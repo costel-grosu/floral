@@ -4,10 +4,11 @@ const P=(x,y)=>({x,y,z:0}),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // Motifs are bounded around their center, but elongated flowers have a basal
 // attachment behind that center. Keep the existing authored motif coordinates.
 const ROOTS={
+  'wheat-ear':-.95,'poppy-bud':-.82,
   'buddleia-spike':-.94,'buddleia-spike-botanical':-.96,
   'hydrangea-head-botanical':-.94,'hydrangea-spray-botanical':-.94,
   'striped-tulip':-.82,'striped-tulip-botanical':-.73,
-  iris:-.20,bud:-.8,ginkgo:-.78,bellflower:-.83,seedpod:-.93,
+  iris:-.20,bud:-.8,ginkgo:-.78,bellflower:-.83,seedpod:-.93,lily:-.52,harebell:-.75,
   palmette:-.75,seedcluster:-.81,bluebell:-.38
 };
 export const flowerRootOffset=variant=>ROOTS[variant]??0;

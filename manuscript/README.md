@@ -10,17 +10,23 @@ Open the [tablet editor](index.html?format=oneplus-pad), or choose **Page format
 
 The border is **140 pixels thick on every side**, equal to **7% of the screen's short dimension**. Its background and outer rule meet all four canvas edges, with no outer paper margin. Landscape keeps the same physical border thickness. Text reflows into the larger clear center.
 
-All six shared 2D motif families, four palettes, border backgrounds, packing, fullness, curves and detail controls work in this version. Flowers, stems and spacing are adapted to the thinner domain; the arrangement grows there directly. The clearance search scales with the smaller plants so companions and foliage can still occupy narrow pockets. Native image resolution does not enlarge the growth search grid.
+All seven 2D motif families, four palettes, border backgrounds, packing, fullness, curves and detail controls work in this version. Flowers, stems and spacing are adapted to the thinner domain; the arrangement grows there directly. The clearance search scales with the smaller plants so companions and foliage can still occupy narrow pockets. Native image resolution does not enlarge the growth search grid.
 
 **Download SVG** includes native width/height and format metadata. **Download tablet PNG** rasterizes the finished page at exactly the selected native resolution and excludes diagnostic overlays. Both wait for completed growth and fitting text. Color/background edits keep the current layout; changing orientation regrows it. The original manuscript format and its earlier border experiments remain in the format picker.
 
-Generate all six portrait specimens and a landscape example with `node scripts/build-tablet-previews.mjs`. Examples: Tablet roses (`previews/oneplus-pad-rose.svg`), Tablet hydrangeas (`previews/oneplus-pad-botanical-hydrangea.svg`), and Landscape irises (`previews/oneplus-pad-landscape-iris.svg`).
+Generate all seven portrait specimens and a landscape example with `node scripts/build-tablet-previews.mjs`. Examples: Tablet roses (`previews/oneplus-pad-rose.svg`), Tablet hydrangeas (`previews/oneplus-pad-botanical-hydrangea.svg`), and Landscape irises (`previews/oneplus-pad-landscape-iris.svg`).
 
 Native PNG examples can be generated locally: Portrait roses, 2000 × 2800 (`previews/oneplus-pad-rose.png`) and Landscape irises, 2800 × 2000 (`previews/oneplus-pad-landscape-iris.png`). The editor's PNG button exports your current settings and text.
 
+## Golden wheatfield
+
+Open the [wheatfield editor](index.html?motif=wheatfield) or choose **Golden wheatfield** in **2D motif growth**. The border grows around the writing rectangle. Poppies favor the bends. Cornflowers branch from their own stems and the wheat fills the gaps. The page uses flat petals and pointed husks with fine bristles. The dark Spruce arch in the main lab keeps its own drawing and colors.
+
+Change **Wheat density** to add more stalks without moving the flowers. **Stem curves** also adjusts how far the ears lean. **Border background** starts on Celadon. Try Linden or Sage for a different light ground, or Spruce for the color of the arch. The paper and initial follow the **Colors** palette.
+
 ## Shared 2D motif growth
 
-The default **2D motif growth** uses the same `GrowthEngine`, motif geometry, plant-specific foliage, parent selection, clearance checks and staged growth as the main Floral lab. Choose **Roses**, **Irises**, **Ginkgo**, **Hydrangea**, **Meadow** or **Flemish** from the preview cards. The last three use the detailed plant studies derived from the supplied photos.
+The other six studies use the same `GrowthEngine`, motif geometry, plant-specific foliage, parent selection, clearance checks and staged growth as the main Floral lab. Choose **Roses**, **Irises**, **Ginkgo**, **Hydrangea**, **Meadow** or **Flemish** from the preview cards. The last three use the detailed plant studies derived from the supplied photos.
 
 The domain is a rectangular ring: the entire writing rectangle is excluded from the actual occupancy and distance field. Four connected stem guides adapt the lab's composed framework to the margins. They now follow seeded S-curves, with smoothly varying bend and spacing and rounded, tangent-continuous corners. Flower size, leaf reach and stage budgets are tuned for this narrower domain. Framework and focal flowers establish the rhythm; the same adaptive companions, foliage, filigree and jewels fill the remaining pockets. There are three visible size levels.
 

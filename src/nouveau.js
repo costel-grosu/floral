@@ -1,19 +1,28 @@
 // Original Art Nouveau studies: composed frameworks, followed by occupancy-
 // checked foliage and small adaptive curls. These are not rules from the paper.
-import {cubic} from './curves.js';
+import {cubic,leafShape} from './curves.js';
 import {flowerPackingScale} from './packing.js';
 import {orderedFine,fineTarget,fineParent,orderedScroll,orderedJewel} from './filigree.js';
 import {PHOTO_ARRANGEMENTS,isPhotoArrangement,initializePhotoArrangement,photoJewel,photoLeafModel} from './photo-arrangements.js';
-import {plantLeaf,plantFoliage,flowerPlant,finishLeaf} from './foliage.js';
+import {plantLeaf,plantFoliage,flowerPlant,finishLeaf,lilyBlade} from './foliage.js';
 import {supportFlower,flowerAttachment,hasFlowerAxis,flowerStemWidth} from './flower-support.js';
 import {isButterflyVariant,proposeButterflyVisitor} from './butterfly-visitors.js';
+import {wheatfieldStudy} from './wheatfield.js';
+import {initializeField} from './field-growth.js';
 const P=(x,y)=>({x,y,z:0}),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const NOUVEAU={
+  lily:{
+    name:'Lilies & harebells',reference:'Art Nouveau · original study',
+    description:'Lilies open above nodding harebells. Paired stems sweep up through long leaves, gold scrolls and small star flowers.',
+    stages:['framework','blossoms','leaves','companions','foliage','filigree','jewels'],
+    companions:['bellflower','starflower','seedpod'],
+    preset:{kind:'arch',aspect:.88}
+  },
   iris:{name:'Iris arabesque',reference:'Art Nouveau · original study',description:'Irises with long sword blades and parallel veins; hanging bells carry softer heart-shaped leaves.',stages:['framework','blossoms','leaves','companions','foliage','filigree','jewels'],companions:['bellflower','starflower','seedpod'],preset:{kind:'arch',aspect:.78}},
   ginkgo:{name:'Ginkgo nocturne',reference:'Art Nouveau · original study',description:'Notched jade fans with radiating forked veins, palmettes, seedpods and gold scrollwork.',stages:['framework','blossoms','leaves','companions','foliage','filigree','jewels'],companions:['palmette','seedpod','starflower'],preset:{kind:'arch',aspect:.85}},
   rose:{name:'Rose lattice',reference:'Art Nouveau · original study',description:'Coral roses with five-leaflet compound leaves, serrated edges and branching veins, among ivory bells and gold curls.',stages:['framework','blossoms','leaves','companions','foliage','filigree','jewels'],companions:['bellflower','starflower','seedpod'],preset:{kind:'rectangle',aspect:.86}}
 };
-const botanicalDefinition=pattern=>NOUVEAU[pattern]||PHOTO_ARRANGEMENTS[pattern];
+const botanicalDefinition=pattern=>pattern==='wheatfield'?wheatfieldStudy:NOUVEAU[pattern]||PHOTO_ARRANGEMENTS[pattern];
 export const isNouveau=pattern=>!!botanicalDefinition(pattern);
 export const plannedNouveau=engine=>isNouveau(engine.pattern)&&(['framework','blossoms','leaves'].includes(engine.stage)||orderedFine(engine));
 
@@ -39,8 +48,9 @@ export function initializeNouveau(engine) {
     }
     return add({stage:'framework',path,width,source,plant:engine.pattern});
   };
-  const flower=(source,radius,variant,angle=Math.PI/2)=>{
-    const bloom={stage:'blossoms',center:{...source.path.at(-1)},radius:radius*Math.min(1,w/(page*.78))*scale,variant,angle:angle+(engine.variation(211+source.index)-.5)*.24,source:source.index};
+  const bloomScale=Math.min(1,w/(page*.78))*scale;
+  const flower=(source,radius,variant,angle=Math.PI/2,limit=Infinity)=>{
+    const bloom={stage:'blossoms',center:{...source.path.at(-1)},radius:Math.min(radius*bloomScale,limit),variant,angle:angle+(engine.variation(211+source.index)-.5)*.24,source:source.index};
     source.path=supportFlower(source.path,bloom);if(hasFlowerAxis(variant))source.tipWidth=flowerStemWidth(bloom,source.width);return add(bloom);
   };
   const leaves=(source,samples,length=12,slender=.24)=>{
@@ -51,7 +61,90 @@ export function initializeNouveau(engine) {
   };
   // An inset frame follows all three available boundaries.
   for(const inset of [0.91,0.96])add({stage:'framework',path:engine.panel.outline().map(p=>P(p.x*inset,p.y*inset)),width:inset===.91?.22:.12,ink:'frame',frame:true});
-  if(engine.pattern==='iris'){
+  if(engine.pattern==='wheatfield'){
+    if(engine.panel.fieldGrowth){
+      engine.ornamentPlan=[];
+      engine.panel.fieldGrowth.initialize(engine);
+      return;
+    }
+    initializeField(engine);
+    engine.ornamentPlan=plan;
+    return;
+  }
+  if(engine.pattern==='lily'){
+    const blade=(source,a,b,c,d,halfWidth)=>{
+      const start=xy(a),base=source.path.reduce((best,p)=>distance(p,start)<distance(best,start)?p:best);
+      const vein=cubic(base,xy(b),xy(c),xy(d),56);
+      const leaf=lilyBlade(vein,halfWidth*Math.min(scale,page));
+      add({stage:'leaves',center:base,source:source.index,leafModel:'lily',leaf,radius:leaf.radius});
+    };
+    const scroll=(source,start,...sections)=>{
+      const base=xy(start),join=source.path.reduce((best,p)=>distance(p,base)<distance(best,base)?p:best);
+      const path=[join];
+      for(const [b,c,d] of sections)path.push(...cubic(path.at(-1),xy(b),xy(c),xy(d),32).slice(1));
+      const end=path.at(-1),prev=path.at(-2),angle=Math.atan2(end.y-prev.y,end.x-prev.x);
+      const drop=leafShape(end,angle,1.8*scale,.35,0,'accent');
+      if(path.every(p=>insideFrame(engine,p))&&drop.outline.every(p=>insideFrame(engine,p))){
+        add({stage:'framework',source:source.index,path,width:.35,tipWidth:.12,ink:'frame',companion:true,drop});
+      }
+    };
+    const blooms=[],sprays=[],oval=engine.panel.kind==='ellipse';
+    for(const side of [-1,1]){
+      const at=(x,y)=>[x*side,y];
+      // Interwoven stems meet again at the foot of the crown.
+      const trunk=stem(at(0,-56),at(0,-39),at(18,-27),at(0,-10),.88);
+      trunk.path.push(...curve(at(0,-10),at(-18,7),at(0,17),at(0,25)).slice(1));
+      trunk.tipWidth=.40;
+      // The upper sprays turn back over their crests before the bells open.
+      const shoulder=at(25,38);
+      const high=stem(at(0,-10),at(19,5),at(5,38),shoulder,.91,trunk.index);
+      high.path.push(...curve(shoulder,at(39,38),at(31,25),at(26,18)).slice(1));
+      const middle=stem(at(0,-54),at(6,-29),at(35,-27),at(21,-6),.96,trunk.index);
+      const low=oval?stem(at(8,-38),at(31,-11),at(36,-24),at(24,-32),.75,middle.index):
+        stem(at(8,-38),at(33,-8),at(41,-25),at(28,-34),.75,middle.index);
+      for(const source of [trunk,high,middle,low])source.ribbonSide=side;
+      blooms.push([high,10.6,'harebell'],[middle,12.4,'lily'],[low,9.3,'harebell']);
+      sprays.push({side,at,trunk,high,middle,low});
+    }
+    const crown=stem([0,25],[0,28],[0,33],[0,38],.62,sprays[0].trunk.index);
+    crown.ribbonSide=0;
+    blooms.push([crown,15.4,'lily']);
+    // Reserve all seven focal sites before supportFlower trims the stems.
+    // At large sizes neighbors share the remaining space in their original ratio.
+    const centers=blooms.map(([source])=>source.path.at(-1));
+    for(const [i,[source,radius,variant]] of blooms.entries()){
+      let limit=radius*bloomScale;
+      for(const [j,other] of centers.entries())if(i!==j){
+        const available=distance(centers[i],other)-.85;
+        limit=Math.min(limit,available*radius/(radius+blooms[j][1]));
+      }
+      while(limit>1&&!insideFlowerFrame(engine,centers[i],limit+.1))limit*=.96;
+      flower(source,radius,variant,Math.PI/2,limit);
+    }
+    for(const {side,at,trunk,high,middle,low} of sprays){
+      scroll(middle,at(23,-14),
+        [at(24,-7),at(41,-8),at(41,5)],
+        [at(41,13),at(30,11),at(31,5)],
+        [at(32,1),at(38,4),at(35,6)]);
+      if(oval){
+        blade(trunk,at(0,-56),at(9,-37),at(23,-51),at(32,-36),2);
+        blade(trunk,at(0,-56),at(6,-53),at(11,-56),at(21,-49),1);
+      }else{
+        scroll(trunk,at(0,-56),
+          [at(16,-41),at(40,-59),at(41,-46)],
+          [at(41,-41),at(33,-44),at(37,-47)]);
+        blade(trunk,at(0,-56),at(17,-34),at(31,-57),at(41,-36),2.65);
+        blade(trunk,at(0,-56),at(12,-52),at(16,-59),at(32,-51),1.4);
+      }
+      blade(middle,at(11,-34),at(24,-20),at(42,-21),at(40,2),1.8);
+      blade(high,at(12,13),at(16,26),at(18,30),at(28,32),1.45);
+      blade(high,at(29,37),at(38,31),at(34,21),at(38,9),1.2);
+      blade(trunk,at(-6,13),at(-1,23),at(-3,24),at(-7,28),1.4);
+      leaves(high,[[.21,side],[.39,-side],[.57,side],[.72,-side]],14);
+      leaves(middle,[[.25,side],[.56,side],[.74,-side]],13);
+      leaves(low,[[.42,-side],[.75,side]],10);
+    }
+  }else if(engine.pattern==='iris'){
     const main=stem([0,-56],[32,-23],[-31,4],[4,35],.95);
     const left=stem([0,-51],[20,-25],[-34,-20],[-25,8],.68,main.index);
     const right=stem([1,-42],[-24,-10],[34,-25],[27,-5],.60,main.index);
@@ -88,10 +181,11 @@ export function initializeNouveau(engine) {
     add({stage:'blossoms',center:xy([0,-49]),radius:8*scale,variant:'rose',angle:.4,source:stalks[0].index});
   }
   // Fine companion lines turn selected stems into flowing ornamental ribbons.
-  const primary=plan.filter(p=>p.stage==='framework'&&!p.frame);
+  const primary=plan.filter(p=>p.stage==='framework'&&!p.frame&&!p.companion);
   for(const [i,source] of primary.entries()){
     if(engine.pattern==='iris'&&i>1)continue;
-    const side=engine.pattern==='ginkgo'?(i%2?1:-1):1;
+    const side=source.ribbonSide??(engine.pattern==='ginkgo'?(i%2?1:-1):1);
+    if(side===0)continue;
     const path=source.path.map((p,j)=>{
       const a=source.path[Math.max(0,j-1)],b=source.path[Math.min(source.path.length-1,j+1)],length=distance(a,b)||1;
       const offset=side*1.35*Math.sin(j/(source.path.length-1)*Math.PI);
@@ -121,10 +215,14 @@ export function proposeNouveau(engine,goal,parent,hand) {
   const item=engine.ornamentPlan[goal.planIndex],decorations=[];let path=item.path||[];
   if(engine.stage==='framework'){
     if(!path.every(p=>engine.panel.contains(p,item.width*.5+.35)))return null;
+    if(item.drop)decorations.push(item.drop);
   }else if(engine.stage==='blossoms'){
     const flower={kind:'flower',variant:item.variant,center:{...item.center},radius:item.radius,angle:item.angle,scaleTier:item.scaleTier||(item.variant==='bud'?'medium':'large')};
     if(!engine.panel.contains(flower.center,flower.radius+.6)||engine.events.some(e=>e.flower&&distance(e.flower.center,flower.center)<e.flower.radius*flowerPackingScale(e.flower,engine.packingTightness)+flower.radius*flowerPackingScale(flower,engine.packingTightness)+.8))return null;
     decorations.push(flower);
+  }else if(item.leaf){
+    if(!item.leaf.outline.every(p=>insideFrame(engine,p)))return null;
+    decorations.push(item.leaf);
   }else{
     for(const size of [1,.82,.65]){
       for(const turn of [0,.28,-.28]){

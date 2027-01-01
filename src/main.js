@@ -2,6 +2,9 @@ import {GrowthEngine} from './engine.js';
 import {ARRANGEMENTS} from './arrangements.js';
 import {studySVG,patternStyle} from './motifs.js';
 import {createPalette,paletteSwatches} from './palette.js';
+import {paintPalette,paintedPatterns} from './paint-palettes.js';
+import {colorControls} from './color-controls.js';
+import {lilyPalettes,cornflowerBlues,withCornflowerBlue} from './lily-motifs.js';
 import {referenceStudy} from './reference-study.js';
 import {Bookshelf} from './bookshelf.js';
 import {captureStudy,restoreStudy,imagePreviews} from './saved-study.js';
@@ -10,15 +13,50 @@ import {nextRandomSeed} from './variation.js';
 import {createGenerationEngine,applyGenerationProgress,applyGenerationStudy} from './generation-task.js';
 const $=id=>document.getElementById(id);
 const studyPatterns=Object.keys(ARRANGEMENTS);
+const cornflowerVersions=['V2','V2b','V5','V6'];
+const goldStudies=[['cherry','iris','rose'],['flame','lily','leaf'],['pink','rose','mauve'],['jade','wheatfield','rose']];
 const galleryGroups=['nouveau','photos','wild','paper'];
-const galleryGroup=pattern=>pattern.startsWith('wild-')?'wild':pattern.startsWith('photo-')||pattern.startsWith('botanical-')?'photos':['iris','ginkgo','rose'].includes(pattern)?'nouveau':'paper';
+const galleryGroup=pattern=>pattern.startsWith('wild-')?'wild':pattern.startsWith('photo-')||pattern.startsWith('botanical-')?'photos':paintedPatterns.includes(pattern)?'nouveau':'paper';
 const paperPresets={layered:{kind:'arch',aspect:.65},flowers:{kind:'arch',aspect:.65},willow:{kind:'rectangle',aspect:.85},vase:{kind:'rectangle',aspect:.8},spirals:{kind:'arch',aspect:.85}};
 let scene;
 try {const {StudyScene}=await import('./scene.js');scene=new StudyScene($('viewport'),pick);}
 catch(error){$('error').hidden=false;$('error').textContent=`The 3D view could not start. Use a browser with WebGL 2 and serve this folder over HTTP. ${error.message}`;throw error;}
 let engine=GrowthEngine.fromStudy(referenceStudy),running=false,building=false,placing=false,selected=null,lastPhase=null,growthFrame=null,orbiting=false;
 const options={debug:false,proxies:false,heatmap:false,gradient:false,contours:false,tree:false,surfaceGrid:false};
-const presentation={mode:'flat',depth:1,surface:'plane',repeats:3,motifDetail:2,palette:null};
+const presentation={mode:'flat',depth:1,surface:'plane',repeats:3,motifDetail:2,palette:null,background:null,inks:null};
+const fieldSpecies=['poppies','cornflowers','wheat'];
+const fieldValues=[...fieldSpecies,'foliage','curve','wind'];
+function fieldOptions(){
+  const settings={branching:$('field-branching').value,crossings:$('field-crossings').checked,bare:$('field-bare').checked};
+  for(const id of fieldValues)settings[id]=Number($('field-'+id).value);
+  for(const id of fieldSpecies)settings[id+'ByArea']=$('field-'+id+'-basis').value==='area';
+  return settings;
+}
+function setFieldOptions(settings,seed){
+  $('field-seed').value=String(seed);
+  $('field-branching').value=settings.branching||'botanical';
+  $('field-crossings').checked=settings.crossings;
+  $('field-bare').checked=!!settings.bare;
+  for(const id of fieldValues)$('field-'+id).value=String(settings[id]);
+  for(const id of ['curve','wind'])$('field-'+id+'-value').textContent=settings[id]+'%';
+  for(const id of fieldSpecies)$('field-'+id+'-basis').value=settings[id+'ByArea']?'area':'fixed';
+}
+function updateFieldControls(){
+  const field=engine.fieldSettings;
+  $('field-controls').hidden=!field;
+  $('family-controls').hidden=!!field;
+  $('filigree-controls').hidden=!!field;
+  if(!field)return;
+  for(const id of ['wheat','wheat-basis','foliage'])$('field-'+id).disabled=field.bare;
+  const pink=!!presentation.palette?.pinkCornflower;
+  $('field-poppy-label').textContent=pink?'Pink blooms':'Poppies';
+  $('field-area-hint').hidden=!fieldSpecies.some(id=>field[id+'ByArea']);
+  const counts=fieldSpecies.map(id=>engine.stageCounts[id]||0);
+  const names=[pink?'pink':'poppies','cornflowers','wheat ears'];
+  const totals=fieldSpecies.map((id,i)=>counts[i]+'/'+engine.stageBudgets[id]+' '+names[i]);
+  const short=engine.done&&fieldSpecies.some((id,i)=>counts[i]<engine.stageBudgets[id]);
+  $('field-totals').textContent=totals.join(' · ')+(short?' · Some stems could not fit.':'');
+}
 const generator=new QuickGenerator();
 const explanations={
   measure:'Measure: the CPU computes approximate distance to the boundary and occupied cells. The GPU colors this field; arrows point toward increasing clearance.',
@@ -38,18 +76,38 @@ function updateRunControls(){
   $('next-stage').disabled=generating||engine.stageIndex+1>=ARRANGEMENTS[engine.pattern].stages.length;
 }
 function render(message){
+  const paint=presentation.palette;
+  if(paint?.pattern&&paint.pattern!==engine.pattern){
+    presentation.palette=paint.wash?paintPalette(engine.pattern,paint.wash,paint.flower,paint.lightAngle,paint.sheen):null;
+    if(paint.wash&&!presentation.palette)presentation.inks={flower:paint.flower,...presentation.inks};
+  }
   scene.update(engine,options,selected,presentation);$('count').textContent=String(engine.events.length).padStart(3,'0');updateRunControls();
   $('legend').hidden=!options.debug;$('heat-key').hidden=!options.heatmap;
   const definition=ARRANGEMENTS[engine.pattern];
-  $('variety').disabled=!definition.preset;
+  updateFieldControls();
+  $('variety').disabled=!definition.preset||!!engine.fieldSettings;
   $('filigree-style').disabled=!definition.preset||definition.filigree===false;$('filigree-description').hidden=!definition.preset||definition.filigree===false;
   $('filigree-description').textContent={even:'Matching curls, steadier spacing and evenly spread tiny accents.',flowing:'Curls follow the stems; tiny accents repeat in sprigs.',free:'Curls and tiny accents grow into open pockets of space.'}[engine.filigreeStyle];
   const tiers={large:0,medium:0,small:0};for(const event of engine.events)for(const motif of event.decorations)if(motif.scaleTier)tiers[motif.scaleTier]++;
-  $('scale-hierarchy').hidden=!definition.preset;$('scale-hierarchy').textContent=`Three scales: ${tiers.large} focal forms · ${tiers.medium} companions · ${tiers.small} tiny details.`;
+  $('scale-hierarchy').hidden=!definition.preset||!!engine.fieldSettings;$('scale-hierarchy').textContent=`Three scales: ${tiers.large} focal forms · ${tiers.medium} companions · ${tiers.small} tiny details.`;
   $('canvas-dimensions').textContent=`${Math.round(engine.panel.width)} × ${Math.round(engine.panel.height)} units`;
-  for(const pattern of studyPatterns){const card=$('study-'+pattern),active=engine.pattern===pattern;card.classList.toggle('active',active);card.setAttribute('aria-pressed',String(active));}
+  const version=presentation.palette?.cornflower;
+  const sweep=engine.fieldSettings?.branching==='sweep';
+  const harvest=sweep&&engine.fieldSettings.wheat>=ARRANGEMENTS.wheatfield.harvest.fieldSettings.wheat;
+  for(const [id,active] of [['meadow-sweep',sweep&&!harvest],['meadow-pine',harvest]]){
+    $(id).classList.toggle('active',active);
+    $(id).setAttribute('aria-pressed',String(active));
+  }
+  for(const pattern of studyPatterns){const card=$('study-'+pattern),active=engine.pattern===pattern&&!version&&!sweep;card.classList.toggle('active',active);card.setAttribute('aria-pressed',String(active));}
+  for(const id of cornflowerVersions){const card=$('cornflowers-'+id);card.classList.toggle('active',version===id);card.setAttribute('aria-pressed',String(version===id));}
   updatePaletteControls();
-  $('arrangement-description').textContent=definition.description;$('pattern-reference').textContent=definition.reference;
+  const florets={V2:'Ten fringed',V2b:'Nine slender',V5:'Six five-tipped',V6:'Six three-tipped'};
+  $('arrangement-description').textContent=$('background-mode').value==='gold'?'Change the light angle or drag in Orbit to see the gold leaf catch the light. The SVG keeps a fixed reflection.':
+    presentation.palette?.pinkCornflower?'Pink cornflowers replace the poppies on their own stems.':
+    sweep?'The stems follow a shared curve. A large poppy leads the eye through clusters of blue and gold.':
+    engine.fieldSettings?.branching==='free'?'Cornflowers can branch farther down the stem and reach into distant gaps.':
+    version?`Cornflower ${version} · ${florets[version]} blue trumpets surround a violet center.`:definition.description;
+  $('pattern-reference').textContent=definition.reference;
   $('arrangement-stage').textContent=`${engine.stageIndex+1}/${definition.stages.length} · ${engine.stage} · ${engine.stageCounts[engine.stage]||0} events`;
   if(message)$('status').textContent=message;
   if(lastPhase)$('explanation').textContent=explanations[lastPhase]||explanations.propose;
@@ -70,19 +128,40 @@ function pick(p,eventId){
   }
   selected=eventId??null;render(selected!==null?`Inspecting growth event ${selected+1}.`:'Selection cleared.');
 }
-function layoutSettings(){return {kind:$('region').value,aspect:Number($('aspect').value)/100,canvasSize:Number($('canvas-size').value)/100,maxRadius:Number($('scale').value),detail:Number($('density').value),variety:Number($('variety').value),filigreeStyle:$('filigree-style').value,randomSeed:engine.randomSeed,pattern:$('arrangement').value,cell:engine.baseCell};}
+function layoutSettings(){
+  const pattern=$('arrangement').value,field=pattern==='wheatfield';
+  return {kind:$('region').value,aspect:Number($('aspect').value)/100,canvasSize:Number($('canvas-size').value)/100,
+    maxRadius:Number($('scale').value),detail:Number($('density').value),variety:Number($('variety').value),
+    filigreeStyle:$('filigree-style').value,randomSeed:field?Number($('field-seed').value):engine.randomSeed,
+    ...(field?{fieldSettings:fieldOptions()}:{}),pattern,cell:engine.baseCell};
+}
 function reset(rebuild=false){
   stop();selected=null;lastPhase=null;cancelPlacement();
-  if(rebuild)engine=new GrowthEngine(layoutSettings());
+  if(rebuild){
+    const settings=layoutSettings();
+    const keepPins=engine.fieldSettings&&settings.fieldSettings&&settings.kind===engine.panel.kind&&
+      settings.canvasSize===engine.canvasSize&&Math.abs(settings.aspect*100*settings.canvasSize-engine.panel.width)<1e-6;
+    engine=keepPins?createGenerationEngine(settings,engine.seeds):new GrowthEngine(settings);
+  }
   else engine.reset();
   engine.measure();$('explanation').textContent='Grow an event, build a complete study, or advance one phase to inspect the rules.';
   render(`Ready: ${ARRANGEMENTS[engine.pattern].name}.`);
 }
 function changeLayout(rebuild){const resume=engine.done||running||building||generator.active;reset(rebuild);if(resume){building=true;render('Rebuilding with the new canvas and growth settings…');scheduleGrowth();}}
+setFieldOptions(ARRANGEMENTS.wheatfield.fieldDefaults,ARRANGEMENTS.wheatfield.preset.randomSeed);
+for(const id of ['curve','wind'])$('field-'+id).oninput=()=>$('field-'+id+'-value').textContent=$('field-'+id).value+'%';
+for(const id of ['seed','branching',...fieldValues,'crossings','bare',...fieldSpecies.map(s=>s+'-basis')]){
+  const control=$('field-'+id);
+  control.onchange=()=>{
+    if(control.type==='number')control.value=String(Math.max(0,Math.min(Number(control.max),Math.round(Number(control.value)))));
+    changeLayout(true);
+  };
+}
 $('randomize').onclick=()=>{
   if(generator.active){stop();render('Growth paused here. Use Grow to continue, or start a new random growth.');return;}
   stop();cancelPlacement();
   const settings={...layoutSettings(),randomSeed:nextRandomSeed(engine.randomSeed)},seeds=structuredClone(engine.seeds);
+  if(settings.fieldSettings)$('field-seed').value=String(settings.randomSeed);
   engine=createGenerationEngine(settings,seeds);selected=null;lastPhase=null;let lastDraw=-Infinity;
   $('explanation').textContent='New growth starts from an empty canvas. Accepted elements appear as the arrangement progresses through its stages.';
   render('Starting a new growth from the current settings…');
@@ -114,22 +193,147 @@ $('reference').onclick=()=>{
   showGallery('paper');
   render('Finished reference study. Restart from seed to explore its growth.');
 };
-for(const pattern of studyPatterns)$('study-'+pattern).onclick=()=>{
+// A meadow preset temporarily needs a larger panel. Carry the chosen
+// colors across galleries without also quadrupling the next study's area.
+let canvasBeforeField;
+function growStudy(pattern){
   const preset=ARRANGEMENTS[pattern].preset||paperPresets[pattern];
+  if(pattern==='wheatfield'&&!engine.fieldSettings)canvasBeforeField=$('canvas-size').value;
+  if(pattern!=='wheatfield'&&engine.fieldSettings&&canvasBeforeField&&Number($('canvas-size').value)===ARRANGEMENTS.wheatfield.preset.canvasSize*100){
+    $('canvas-size').value=canvasBeforeField;
+    $('canvas-size').oninput();
+  }
+  if(pattern!=='wheatfield')canvasBeforeField=null;
+  if(preset.canvasSize){
+    $('canvas-size').value=String(preset.canvasSize*100);
+    $('canvas-size').oninput();
+  }
   for(const [id,value] of Object.entries({arrangement:pattern,region:preset.kind,aspect:String(Math.round(preset.aspect*100))}))$(id).value=value;
   $('aspect-value').textContent=Math.round(preset.aspect*100)+'%';
   showGallery(galleryGroup(pattern));
   reset(true);$('complete').onclick();
+}
+for(const pattern of studyPatterns)$('study-'+pattern).onclick=()=>{
+  if(presentation.palette?.cornflower||(pattern==='wheatfield'&&!presentation.palette?.wash))presentation.palette=null;
+  if(pattern==='wheatfield')setFieldOptions(ARRANGEMENTS.wheatfield.fieldDefaults,ARRANGEMENTS.wheatfield.preset.randomSeed);
+  growStudy(pattern);
+};
+for(const [flower,pattern,wash] of goldStudies){
+  $('gold-'+flower).onclick=()=>{
+    if(pattern==='wheatfield'){
+      const {fieldSettings,randomSeed}=ARRANGEMENTS.wheatfield.meadow;
+      setFieldOptions(fieldSettings,randomSeed);
+    }else{
+      $('canvas-size').value='100';$('canvas-size').oninput();
+    }
+    presentation.inks=null;
+    presentation.palette=paintPalette(pattern,wash,flower);
+    const {colors,lightAngle,sheen}=presentation.palette;
+    presentation.background={mode:'gold',wash,color:colors.background,shade:colors.shade,lightAngle,sheen};
+    growStudy(pattern);
+  };
+}
+for(const [id,preset] of [['meadow-sweep','meadow'],['meadow-pine','harvest']]){
+  $(id).onclick=()=>{
+    const {fieldSettings,randomSeed,ground}=ARRANGEMENTS.wheatfield[preset];
+    setFieldOptions(fieldSettings,randomSeed);
+    presentation.background=null;presentation.inks=null;
+    presentation.palette=ARRANGEMENTS.wheatfield.fieldPalette(ground);
+    growStudy('wheatfield');
+  };
+}
+for(const version of cornflowerVersions)$('cornflowers-'+version).onclick=()=>{
+  const current=presentation.palette;
+  const pair=lilyPalettes.find(p=>p.id===(current?.blueFlower?current.id:'E'));
+  presentation.palette=withCornflowerBlue(pair,version==='V2b'?'pale':'field',version);
+  if(engine.pattern!=='lily'||!engine.events.length)growStudy('lily');
+  else render(`Cornflower ${version} on the current stems.`);
 };
 function showGallery(group){for(const id of galleryGroups){$('gallery-'+id).hidden=id!==group;$('gallery-tab-'+id).classList.toggle('active',id===group);$('gallery-tab-'+id).setAttribute('aria-pressed',String(id===group));}}
 for(const id of galleryGroups)$('gallery-tab-'+id).onclick=()=>showGallery(id);
+const fieldChoices=[null,...ARRANGEMENTS.wheatfield.palettes];
+const fieldButton=palette=>$('field-'+(palette?.pinkCornflower||'poppy'));
+for(const palette of fieldChoices)fieldButton(palette).onclick=()=>{
+  presentation.palette=ARRANGEMENTS.wheatfield.fieldPalette(presentation.palette?.ground,palette);
+  render(palette?palette.name+' on the current stems.':'Scarlet poppies restored.');
+};
+for(const [ground,color] of Object.entries(ARRANGEMENTS.wheatfield.grounds)){
+  const button=$('ground-'+ground);
+  button.setAttribute('style','--ground:'+color);
+  button.title=ground+' · '+color;
+  button.onclick=()=>{
+    const flowers=fieldChoices.find(p=>p?.pinkCornflower===presentation.palette?.pinkCornflower);
+    presentation.background=null;
+    presentation.palette=ARRANGEMENTS.wheatfield.fieldPalette(ground,flowers);
+    render(ground+' background applied.');
+  };
+}
+for(const palette of lilyPalettes){
+  const button=$('lily-pair-'+palette.id),{petal,secondaryPetal,background,edge}=palette.colors;
+  button.setAttribute('style',`--lily:${petal};--bell:${secondaryPetal};--ground:${background};--edge:${edge}`);
+  button.setAttribute('aria-label',palette.id+' · '+palette.name);
+  button.title=palette.name;
+  button.onclick=()=>{
+    const current=presentation.palette;
+    presentation.palette=withCornflowerBlue(palette,current?.blue,current?.cornflower);
+    render(palette.name+' applied.');
+  };
+}
+$('cornflower-shape').onchange=()=>{
+  const version=$('cornflower-shape').value;
+  presentation.palette=withCornflowerBlue(presentation.palette,presentation.palette?.blue,version);
+  render(version?'Cornflower '+version+' on the current stems.':'Original flower shapes restored.');
+};
+for(const [blue,[face,shadow,light]] of Object.entries(cornflowerBlues)){
+  const button=$('blue-'+blue);
+  button.setAttribute('style',`--face:${face};--shadow:${shadow};--light:${light}`);
+  button.title=[shadow,face,light].join(' · ');
+  button.onclick=()=>{
+    presentation.palette=withCornflowerBlue(presentation.palette,blue);
+    render(button.textContent+' cornflower blue applied.');
+  };
+}
+const syncColors=colorControls($,presentation,scene,render);
 function updatePaletteControls(){
-  const style=patternStyle(engine.pattern),swatches=presentation.palette?paletteSwatches(presentation.palette):[style.background,style.leaf,style.accent||style.stem,style.vein||style.edge,style.frame||style.edge];
-  $('palette-name').textContent=presentation.palette?.name||'Original colors';$('palette-original').disabled=!presentation.palette;
+  const paint=presentation.palette,{ground,leaf,stem,motif,inkName}=syncColors(engine.pattern);
+  for(const [flower,pattern,wash] of goldStudies){
+    const active=pattern===engine.pattern&&paint?.flower===flower&&ground.mode==='gold'&&ground.wash===wash&&!presentation.inks;
+    $('gold-'+flower).setAttribute('aria-pressed',String(active));
+  }
+  $('field-flower').hidden=engine.pattern!=='wheatfield';
+  $('field-ground').hidden=engine.pattern!=='wheatfield';
+  if(engine.pattern==='wheatfield')for(const name of Object.keys(ARRANGEMENTS.wheatfield.grounds)){
+    const current=presentation.palette;
+    $('ground-'+name).setAttribute('aria-pressed',String((current?.ground||'Ivory')===name&&!current?.seed&&!current?.wash&&!presentation.background));
+  }
+  if(engine.pattern==='wheatfield')for(const palette of fieldChoices){
+    fieldButton(palette).setAttribute('aria-pressed',String(palette?.pinkCornflower===presentation.palette?.pinkCornflower&&!presentation.palette?.seed&&!presentation.palette?.wash));
+  }
+  $('lily-pairs').hidden=engine.pattern!=='lily';
+  if(engine.pattern==='lily')for(const {id} of lilyPalettes)$('lily-pair-'+id).setAttribute('aria-pressed',String(!paint?.wash&&paint?.id===id));
+  const pair=!paint?.wash&&lilyPalettes.find(p=>p.id===paint?.id);
+  $('cornflower-blues').hidden=!pair?.blueFlower;
+  $('cornflower-shape').value=presentation.palette?.cornflower||'';
+  if(pair?.blueFlower)for(const blue of Object.keys(cornflowerBlues))$('blue-'+blue).setAttribute('aria-pressed',String((presentation.palette.blue||'classic')===blue));
+  const style=patternStyle(engine.pattern),swatches=presentation.palette?paletteSwatches(presentation.palette):
+    style.secondaryPetal?[style.background,style.leaf,style.petal,style.secondaryPetal,style.accent]:
+    [style.background,style.leaf,style.accent||style.stem,style.vein||style.edge,style.frame||style.edge];
+  const {inks}=presentation;
+  swatches[0]=ground.color;
+  if(inks){
+    swatches[1]=leaf;swatches[2]=motif;swatches[3]=stem;
+  }
+  const finish={solid:'Solid',wash:'Paint wash',gold:'Gold leaf'}[ground.mode];
+  const label=inks?inkName:paint?.name?.split(' · ')[0]||'Original';
+  $('palette-name').textContent=finish?label+' · '+finish:inks?inkName:paint?.name||'Original colors';
   swatches.forEach((color,i)=>{$('palette-chip-'+i).setAttribute('style','background:'+color);$('palette-chip-'+i).setAttribute('title',color);});
 }
-$('palette-shuffle').onclick=()=>{presentation.palette=createPalette(nextRandomSeed(presentation.palette?.seed||0));render('New coordinated palette. The drawing and growth settings are unchanged.');};
-$('palette-original').onclick=()=>{presentation.palette=null;render('Original motif colors restored.');};
+$('palette-shuffle').onclick=()=>{
+  presentation.inks=null;
+  presentation.palette=createPalette(nextRandomSeed(presentation.palette?.seed||0),presentation.background);
+  render('New coordinated palette. The drawing and growth settings are unchanged.');
+};
+$('palette-original').onclick=()=>{Object.assign(presentation,{palette:null,background:null,inks:null});render('Original motif colors restored.');};
 $('aspect').oninput=()=>{$('aspect-value').textContent=$('aspect').value+'%';};$('aspect').onchange=()=>reset(true);
 $('canvas-size').oninput=()=>{$('canvas-size-value').textContent=(Number($('canvas-size').value)/100).toFixed(2)+'×';};
 $('canvas-size').onchange=()=>changeLayout(true);
@@ -173,10 +377,19 @@ $('depth-mode').onchange=()=>{
 };
 $('relief-depth').oninput=()=>{presentation.depth=Number($('relief-depth').value)/100;$('relief-depth-value').textContent=presentation.depth.toFixed(2)+'×';if(presentation.surface==='plane')render();};
 $('relief-depth').onchange=()=>{if(presentation.surface!=='plane')render('Updated the relief along the surface.');};
-function download(data,type,extension){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`floral-${engine.pattern}.${extension}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function download(data,type,extension){
+  const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a'),p=presentation.palette;
+  const name=p?.cornflower?`cornflower-${p.cornflower}-${p.id}-${p.blue}`:
+    engine.fieldSettings?`wheatfield-${engine.fieldSettings.branching}-${engine.randomSeed}`+(engine.fieldSettings.bare?'-stems':'-wheat-'+engine.fieldSettings.wheat)+(p?.ground?'-'+p.ground.toLowerCase():'')+(p?.pinkCornflower?'-pink-'+p.pinkCornflower:''):engine.pattern;
+  const {background:bg,inks}=presentation;
+  const tint=inks?.petal?.slice(1)||inks?.flower||p?.flower;
+  const finish=bg?.mode==='gold'?`-gold-${bg.wash||bg.color.slice(1)}-${bg.lightAngle}deg-${bg.sheen}pct`:bg?`-${bg.mode}-${bg.color.slice(1)}`:'';
+  a.href=url;a.download=`floral-${name}${tint?'-'+tint:''}${finish}.${extension}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 $('export').onclick=()=>{download(JSON.stringify({...engine.serialize(),presentation:{...presentation}},null,2),'application/json','json');$('status').textContent='Study exported with rule stages, motifs, parent relationships, and relief settings.';};
-$('export-svg').onclick=()=>{download(studySVG(engine,{motifDetail:presentation.motifDetail,palette:presentation.palette}),'image/svg+xml','svg');$('status').textContent='Flat layout exported with the current colors, silhouettes and engraving.';};
+$('export-svg').onclick=()=>{download(studySVG(engine,presentation),'image/svg+xml','svg');$('status').textContent='Flat layout exported with the current colors, silhouettes and engraving.';};
 function syncSavedControls(){
+  if(engine.fieldSettings)setFieldOptions(engine.fieldSettings,engine.randomSeed);
   const values={arrangement:engine.pattern,region:engine.panel.kind,aspect:Math.round(engine.panel.width/engine.canvasSize),'canvas-size':engine.canvasSize*100,
     scale:engine.maxRadius,density:engine.detail,variety:engine.variety,'filigree-style':engine.filigreeStyle,'motif-detail':presentation.motifDetail,'depth-mode':presentation.mode,
     'relief-depth':presentation.depth*100,surface:presentation.surface,'surface-repeats':presentation.repeats};
@@ -191,12 +404,13 @@ const bookshelf=new Bookshelf({
   capture:async()=>{
     const snapshot=captureStudy(engine,{presentation,options,view:scene.captureView(),orbiting,selected,lastPhase});let pictures;
     try{pictures=await imagePreviews(scene.captureCanvas());}
-    catch{const drawing=new Blob([studySVG(GrowthEngine.fromStudy(snapshot.study),{motifDetail:snapshot.presentation.motifDetail,palette:snapshot.presentation.palette})],{type:'image/svg+xml'});pictures={preview:drawing,thumbnail:drawing,previewKind:'drawing'};}
+    catch{const drawing=new Blob([studySVG(GrowthEngine.fromStudy(snapshot.study),snapshot.presentation)],{type:'image/svg+xml'});pictures={preview:drawing,thumbnail:drawing,previewKind:'drawing'};}
     return {snapshot,...pictures};
   },
   open:snapshot=>{
+    canvasBeforeField=null;
     const saved=restoreStudy(snapshot);stop();cancelPlacement();engine=saved.engine;selected=saved.selected;lastPhase=saved.lastPhase;orbiting=saved.orbiting;
-    Object.assign(presentation,{palette:null},saved.presentation);Object.assign(options,saved.options);syncSavedControls();
+    Object.assign(presentation,{palette:null,background:null,inks:null},saved.presentation);Object.assign(options,saved.options);syncSavedControls();
     $('explanation').textContent=lastPhase?explanations[lastPhase]:'A saved combination. Continue growing or change the settings to explore a new version.';
     render(engine.done?'Saved combination restored. Change its settings to explore a new version.':'Saved combination restored and paused. Continue growing whenever you like.');
     if(saved.view)scene.restoreView(saved.view);else scene.view(orbiting,presentation.surface);
@@ -216,4 +430,6 @@ $('explanation').textContent='A finished composition. Restart from seed to repla
 render('Finished reference study. Restart from seed to explore its growth.');
 showGallery(galleryGroup(engine.pattern));updateViewLabels();updateSurfaceControls();
 bookshelf.init();
+const openingInk=new URLSearchParams(window.location?.search).get('gold');
+if(goldStudies.some(([id])=>id===openingInk))$('gold-'+openingInk).onclick();
 window.floral={get state(){return {pattern:engine.pattern,stage:engine.stage,events:engine.events.length,phase:engine.phase,done:engine.done,canvasSize:engine.canvasSize,width:engine.panel.width,height:engine.panel.height,variety:engine.variety,filigreeStyle:engine.filigreeStyle,randomSeed:engine.randomSeed,generating:generator.active,options:{...options},presentation:{...presentation},seeds:engine.seeds.length};}};

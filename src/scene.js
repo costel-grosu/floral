@@ -6,7 +6,8 @@ import {reliefProfile,motifProfile,motifSurface,motifMeshGeometry,stemMeshGeomet
 import {stemWidths} from './strokes.js';
 import {updateGeometryBounds} from './geometry.js';
 import {reverseMaterial,reverseColor,rebuildReverseArtwork} from './reverse-artwork.js';
-import {paletteColor} from './palette.js';
+import {appearance,paletteColor} from './palette.js';
+import {groundMaterial,disposeGround} from './gold-leaf.js';
 import {wrapGroup,batchArtwork,surfaceTileGeometry,surfaceEdgeGeometry,surfaceFrame,vaseProfile,panelPoint,MOBIUS_HALF_THICKNESS} from './surfaces.js';
 
 const palette={vine:0x365742,leaf:0x6c8050,seed:0xb18447,outline:0xaeb9a0,target:0xc57948};
@@ -27,8 +28,9 @@ export class StudyScene {
     this.keyLight=new THREE.DirectionalLight(0xfff3da,2.8);this.keyLight.position.set(-55,65,100);this.keyLight.castShadow=true;
     this.keyLight.shadow.mapSize.set(2048,2048);Object.assign(this.keyLight.shadow.camera,{left:-95,right:95,top:100,bottom:-100,near:1,far:300});
     this.keyLight.shadow.camera.updateProjectionMatrix();
-    this.keyLight.shadow.bias=-.0002;this.keyLight.shadow.normalBias=.035;this.keyLight.shadow.radius=4;this.scene.add(this.keyLight);
-    const fill=new THREE.DirectionalLight(0xc9dfff,.65);fill.position.set(65,-30,65);this.scene.add(fill);
+    this.keyLight.shadow.bias=-.0002;this.keyLight.shadow.normalBias=.035;this.keyLight.shadow.radius=4;
+    const fill=new THREE.DirectionalLight(0xc9dfff,.65);fill.position.set(65,-30,65);
+    this.lights=new THREE.Group();this.lights.add(this.keyLight,fill,this.keyLight.target,fill.target);this.scene.add(this.lights);
     this.materials={};for(const [k,v]of Object.entries(palette))this.materials[k]=new THREE.MeshBasicMaterial({color:v,side:THREE.DoubleSide});
     this.options={debug:false,proxies:false,heatmap:false,gradient:false,contours:false,tree:false};
     this.ray=new THREE.Raycaster();this.plane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
@@ -162,12 +164,16 @@ export class StudyScene {
     const reverse=this.surface==='plane'&&this.camera.position.z<0&&!!this.reverseArtwork;
     if(reverse!==!!this.reverseVisible)this.renderer.shadowMap.needsUpdate=true;
     this.reverseVisible=reverse;
+    if(this.lights){
+      this.lights.scale.z=reverse?-1:1;
+      this.lights.position.z=reverse?this.reverseArtwork.position.z:0;
+    }
     if(this.reverseArtwork)this.reverseArtwork.visible=reverse;
     this.art.visible=!reverse;this.base.visible=!reverse;
   }
   motif(d,eventId,pattern,group=this.art){
     const profile=motifProfile(d,this.profile);
-    for(const part of motifGeometry(d,pattern,this.motifDetail)){
+    for(const part of motifGeometry(d,pattern,this.motifDetail,this.palette)){
       const surface=motifSurface(d,profile,part.layer);
       if(part.fill){const mesh=new THREE.Mesh(motifMeshGeometry(THREE,part.points,profile,surface),this.colorMaterial(part.fill,part.paletteRole));
         mesh.castShadow=this.profile.raised;mesh.receiveShadow=this.profile.raised;mesh.userData.eventId=eventId;group.add(mesh);}
@@ -186,10 +192,11 @@ export class StudyScene {
   eventArtwork(event,engine){
     const group=new THREE.Group(),style=patternStyle(engine.pattern);
     if(event.path.length>1){
+      const material=this.colorMaterial(style[event.ink]||style.stem,event.ink==='frame'?null:'main-stem');
       if(this.profile.raised){
-        const stem=new THREE.Mesh(stemMeshGeometry(THREE,event.path,event.width,this.profile,event.tipWidth),this.colorMaterial(style[event.ink]||style.stem));
+        const stem=new THREE.Mesh(stemMeshGeometry(THREE,event.path,event.width,this.profile,event.tipWidth),material);
         stem.castShadow=true;stem.receiveShadow=true;stem.userData.eventId=event.id;group.add(stem);
-      }else this.stroke(event.path,event.width,this.colorMaterial(style[event.ink]||style.stem),group,event.id,true,this.profile.base,event.tipWidth);
+      }else this.stroke(event.path,event.width,material,group,event.id,true,this.profile.base,event.tipWidth);
     }
     for(const motif of event.decorations)this.motif(motif,event.id,engine.pattern,group);
     if(this.surface!=='plane'){
@@ -240,15 +247,23 @@ export class StudyScene {
     this.reverseArtwork?.clear();for(const material of this.reverseMaterials?.values()||[])material.dispose();this.reverseMaterials?.clear();
     if(this.fieldMesh){this.scene.remove(this.fieldMesh);this.fieldMesh.traverse(o=>o.geometry?.dispose());}
     this.fieldMaterial?.dispose();this.fieldTexture?.dispose();
+    this.paintedReverse?.dispose();disposeGround(this.paintedPanel);
     for(const material of Object.values(this.materials))material.dispose();this.keyLight?.shadow.dispose();this.renderer.dispose?.();
     this.renderer.domElement?.remove();
   }
+  setGoldLight(angle,sheen){
+    if(!this.paintedPanel?.metalnessMap)return;
+    this.paintedPanel.envMapRotation.y=THREE.MathUtils.degToRad(angle);
+    this.paintedPanel.metalness=sheen/100;
+    this.requestRender();
+  }
   surfaceBase(engine){
-    const material=this.colorMaterial(patternStyle(engine.pattern).background),inside=this.colorMaterial('#ddd9cc');
+    const material=this.colorMaterial(patternStyle(engine.pattern).background,'panel'),inside=this.colorMaterial('#ddd9cc');
+    if(this.surface==='mobius'&&this.paintedPanel)this.paintedReverse??=reverseMaterial(this.paintedPanel);
     const add=(geometry,mat=material,selectable=false)=>{const mesh=new THREE.Mesh(geometry,mat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.panelUV=selectable;this.base.add(mesh);return mesh;};
     for(let tile=0;tile<this.repeats;tile++){
-      add(surfaceTileGeometry(THREE,this.surface,engine.panel,this.repeats,tile,1),material,true);
-      if(this.surface==='mobius')add(surfaceTileGeometry(THREE,this.surface,engine.panel,this.repeats,tile,-1),this.invertedMaterial(material),true);
+      add(surfaceTileGeometry(THREE,this.surface,engine.panel,this.repeats,tile,1),this.paintedPanel||material,true);
+      if(this.surface==='mobius')add(surfaceTileGeometry(THREE,this.surface,engine.panel,this.repeats,tile,-1),this.paintedReverse||this.invertedMaterial(material),true);
       else add(surfaceTileGeometry(THREE,this.surface,engine.panel,this.repeats,tile,1,-1.05),inside);
     }
     if(this.surface==='vase'){
@@ -269,7 +284,8 @@ export class StudyScene {
   }
   update(engine,options=this.options,selected=null,presentation={mode:'flat',depth:1}){
     this.engine=engine;this.options=options;
-    this.updatePalette(engine.pattern,presentation.palette);
+    const look=appearance(engine.pattern,patternStyle(engine.pattern),presentation);
+    this.updatePalette(engine.pattern,look.palette);
     this.surface=presentation.surface||'plane';this.repeats=Math.max(1,Math.min(6,Math.round(presentation.repeats||3)));
     const curved=this.surface!=='plane';
     const sceneScale=curved?1:engine.canvasSize;
@@ -285,7 +301,16 @@ export class StudyScene {
       }
       this.view(this.controls.enableRotate,this.surface);
     }
-    const baseKey=JSON.stringify([engine.pattern,engine.panel.kind,engine.panel.width,engine.panel.height,curved||this.profile.raised,this.surface,curved?this.repeats:1]);
+    const {mode,wash,color,shade,lightAngle,sheen}=look.ground;
+    const textureKey=mode==='gold'||mode==='wash'?JSON.stringify([mode,wash,color,shade]):null;
+    if(textureKey!==this.textureKey){
+      this.paintedReverse?.dispose();this.paintedReverse=null;
+      disposeGround(this.paintedPanel);
+      this.paintedPanel=textureKey&&typeof document!=='undefined'?groundMaterial(THREE,look.ground):null;
+      this.textureKey=textureKey;
+    }
+    if(mode==='gold')this.setGoldLight(lightAngle||0,sheen??24);
+    const baseKey=JSON.stringify([engine.pattern,engine.panel.kind,engine.panel.width,engine.panel.height,curved||this.profile.raised,this.surface,curved?this.repeats:1,textureKey]);
     const baseChanged=this.baseKey!==baseKey;
     this.renderer.shadowMap.enabled=this.profile.raised||curved;
     if(baseChanged){
@@ -294,10 +319,18 @@ export class StudyScene {
     const paper=new THREE.Mesh(this.profile.raised?new THREE.BoxGeometry(engine.panel.width+12,engine.panel.height+12,.6):new THREE.PlaneGeometry(engine.panel.width+12,engine.panel.height+12),this.colorMaterial('#faf8ee'));paper.position.z=this.profile.raised?-.4:-.1;paper.receiveShadow=true;this.base.add(paper);
     this.line(engine.panel.outline(),palette.outline,this.base,0);
     const style=patternStyle(engine.pattern),region=new THREE.Shape(engine.panel.outline().map(p=>new THREE.Vector2(p.x,p.y)));
-    const panel=new THREE.Mesh(new THREE.ShapeGeometry(region),this.colorMaterial(style.background));panel.position.z=-.03;panel.receiveShadow=true;this.base.add(panel);
+    const geometry=new THREE.ShapeGeometry(region);
+    if(this.paintedPanel){
+      const {uv,position}=geometry.attributes;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/engine.panel.width+.5,position.getY(i)/engine.panel.height+.5);
+    }
+    const panel=new THREE.Mesh(geometry,this.paintedPanel||this.colorMaterial(style.background,'panel'));panel.position.z=-.03;panel.receiveShadow=true;this.base.add(panel);
     }
     }
-    const artKey=JSON.stringify([engine.pattern,engine.panel.width,engine.panel.height,this.profile.mode,this.profile.raised?this.profile.height:0,this.surface,curved?this.repeats:1,this.motifDetail]);
+    // Variants may share all the same paints but have different outlines.
+    const blueFlower=this.palette?.blue&&this.palette.blueFlower;
+    const shaded=!!(this.palette?.wash||this.palette?.paints?.petal);
+    const artKey=JSON.stringify([engine.pattern,engine.panel.width,engine.panel.height,this.profile.mode,this.profile.raised?this.profile.height:0,this.surface,curved?this.repeats:1,this.motifDetail,blueFlower,this.palette?.cornflower,this.palette?.pinkCornflower,shaded,engine.pattern==='vase'&&!!this.palette?.paints]);
     const artChanged=this.updateArtwork(engine,artKey);if(baseChanged||artChanged){this.renderer.shadowMap.needsUpdate=true;this.updateReverseArtwork();}
     this.updateField(engine);
     const overlayKey=JSON.stringify([engine.events.length,engine.seeds,options.debug,options.proxies,options.tree,options.surfaceGrid,(options.debug||options.tree)?engine.fieldRevision:0,options.debug?[engine.rejections,engine.phase,engine.target]:null,this.surface,curved?this.repeats:1]);

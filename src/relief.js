@@ -11,7 +11,7 @@ export function reliefProfile(mode='flat',amount=1,flatScale=1) {
 
 export function motifProfile(motif,profile) {
   if(motif.kind!=='flower'&&!motif.layered)return profile;
-  const manyPetals=!!motif.layered||motif.variant?.endsWith('-botanical')||['chrysanthemum','lotus','rose','starflower','microfloret','seedcluster','hydrangea-floret','hydrangea-head','buddleia-spike','swallowtail','striped-tulip','fringed-poppy'].includes(motif.variant);
+  const manyPetals=!!motif.layered||motif.variant?.endsWith('-botanical')||['field-poppy','poppy-bud','wheat-ear','field-cornflower','pale-cornflower','lily','harebell','chrysanthemum','lotus','rose','starflower','microfloret','seedcluster','hydrangea-floret','hydrangea-head','buddleia-spike','swallowtail','striped-tulip','fringed-poppy'].includes(motif.variant);
   const layerStep=profile.raised?.12*profile.height:profile.layerStep;
   // Whorls share a level. Petals within a whorl occupy disjoint angular sectors;
   // thickness and bevels fit between whorls rather than climbing around a ring.

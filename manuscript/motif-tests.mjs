@@ -13,7 +13,9 @@ const intersects=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+
 function verify(engine,settings){
   assert.ok(engine instanceof GrowthEngine&&engine.panel instanceof MarginPanel);
   const border=paintMarginBorder(engine,settings,PALETTES[settings.palette],TEXT_SAFE);
-  for(const key of ['framework','blossoms','leaves','companions','foliage','filigree','jewels'])assert.ok(engine.stageCounts[key]>0,`${settings.motif} executes the shared ${key} stage`);
+  const meadow=settings.motif==='wheatfield';
+  const stages=meadow?['poppies','cornflowers','wheat','foliage']:['framework','blossoms','leaves','companions','foliage','filigree','jewels'];
+  for(const key of stages)assert.ok(engine.stageCounts[key]>0,`${settings.motif} executes the shared ${key} stage`);
   for(const part of border.parts){
     assert.ok(part.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
     const box=bounds(part.points,part.stroke?part.width:0);
@@ -40,7 +42,18 @@ function verify(engine,settings){
     const event=engine.events[part.eventId];
     assert.ok(event.decorations.some(m=>m.variant===part.variant&&JSON.stringify(expandMotifShapes(m,motifGeometry(m,engine.pattern,settings.detail),part.renderedFullness)[0].points.map(growthToPage))===JSON.stringify(part.points)),'Printed motifs expand the actual lab geometry');
   }
-  if(settings.filigreeStyle==='flowing')checkFiligreeRhythm(engine);
+  if(meadow){
+    assert.ok(engine.stageCounts.wheat>engine.stageCounts.cornflowers*2);
+    assert.equal(new Set(engine.seeded).size,engine.seeded.length);
+    for(const e of engine.events){
+      if(e.parent>=0)assert.equal(e.plant,engine.events[e.parent].plant);
+      if(e.flower)assert.ok(e.flower.book,'Book shapes remain independent of the arch');
+    }
+    const sparse=completeMarginEngine({...settings,wheatDensity:20},TEXT_SAFE);
+    const flowers=e=>e.events.filter(p=>p.stage==='poppies'||p.stage==='cornflowers');
+    assert.deepEqual(flowers(sparse),flowers(engine));
+    assert.ok(sparse.stageCounts.wheat<engine.stageCounts.wheat);
+  }else if(settings.filigreeStyle==='flowing')checkFiligreeRhythm(engine);
   return {motif:settings.motif,events:engine.events.length,counts:border.counts,stages:engine.stageCounts};
 }
 

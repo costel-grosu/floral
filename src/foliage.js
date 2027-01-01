@@ -3,6 +3,7 @@
 import {cubic} from './curves.js';
 const P=(x,y)=>({x,y,z:0}),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const PLANT_LEAVES={
+  lily:{width:.095,veins:'parallel'},
   iris:{width:.075,veins:'parallel'},
   tulip:{width:.16,veins:'parallel'},
   hydrangea:{width:.26,veins:'pinnate'},
@@ -18,7 +19,7 @@ export function flowerPlant(variant,fallback=null){
   if(variant.startsWith('buddleia'))return 'buddleia';
   if(variant.startsWith('striped-tulip'))return 'tulip';
   if(variant.startsWith('fringed-poppy'))return 'poppy';
-  return {iris:'iris',bud:'iris',rose:'rose',ginkgo:'ginkgo',palmette:'ginkgo',bellflower:'bell'}[variant]||fallback;
+  return {lily:'lily',harebell:'bell',iris:'iris',bud:'iris',rose:'rose',ginkgo:'ginkgo',palmette:'ginkgo',bellflower:'bell'}[variant]||fallback;
 }
 
 export function plantLeaf(model,base,angle,length,bend=.18,variation=0,detailed=true){
@@ -32,7 +33,8 @@ export function plantLeaf(model,base,angle,length,bend=.18,variation=0,detailed=
       return local(t<neck?t:neck+spread*reach*Math.cos(a),bend*t*(1-t)+spread*definition.width*Math.sin(a));
     }
     const p=spine(t),s=Math.max(0,Math.sin(t*Math.PI));let w;
-    if(model==='iris')w=definition.width*s**.55*(1-.55*t);
+    if(model==='lily')w=definition.width*s**.82*(1-.35*t);
+    else if(model==='iris')w=definition.width*s**.55*(1-.55*t);
     else if(model==='tulip')w=definition.width*s**.62*(1+.12*Math.sin(t*Math.PI*4+variation));
     else if(model==='hydrangea'||model==='rose'){
       const tooth=1-.12*(1-Math.abs(((t*10)%1)*2-1));
@@ -79,6 +81,22 @@ export function plantLeaf(model,base,angle,length,bend=.18,variation=0,detailed=
 export function finishLeaf(leaf){
   if(leaf.leafMorphology&&!leaf.venation.length){const {length,bend,variation}=leaf.leafMorphology,finished=plantLeaf(leaf.plantModel,leaf.base,leaf.angle,length,bend,variation);leaf.vein=finished.vein;leaf.venation=finished.venation;}
   return leaf;
+}
+
+// Long, recurved blades follow an authored midrib. Offsetting its normals
+// keeps both edges tapered even where the blade changes direction.
+export function lilyBlade(vein,width){
+  const count=vein.length-1,base=vein[0],tip=vein[count],center=vein[Math.round(count/2)];
+  const offsets=vein.map((p,i)=>{
+    const a=vein[Math.max(0,i-1)],b=vein[Math.min(count,i+1)],t=i/count;
+    const w=width*Math.sin(Math.PI*t)**.86*(1.3-.6*t)/(distance(a,b)||1);
+    return P((a.y-b.y)*w,(b.x-a.x)*w);
+  });
+  const side=k=>vein.map((p,i)=>P(p.x+k*offsets[i].x,p.y+k*offsets[i].y));
+  const outline=[...side(-1),...side(1).reverse()];
+  const venation=[-.62,.62,-.3,.3].map((k,i)=>({points:side(k),level:i<2?2:3}));
+  return {kind:'leaf',variant:'lily-leaf',plantModel:'lily',base,tip,center,vein,outline,venation,
+    angle:Math.atan2(tip.y-base.y,tip.x-base.x),radius:Math.max(...outline.map(p=>distance(center,p)))};
 }
 
 // A rose leaf is an entire pinnate structure: two pairs of leaflets plus a

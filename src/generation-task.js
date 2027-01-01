@@ -4,8 +4,9 @@ import {ARRANGEMENTS,stageLimit} from './arrangements.js';
 export function createGenerationEngine(settings,seeds){
   const engine=new GrowthEngine(settings);
   if(seeds?.length){
-    const fallback=engine.seeds;engine.seeds=[];
-    for(const point of seeds)engine.addSeed(point);
+    const fallback=engine.seeds;
+    if(settings.pattern!=='wheatfield')engine.seeds=[];
+    for(const point of seeds)if(!point.automatic)engine.addSeed(point);
     if(!engine.seeds.length)engine.seeds=fallback;
   }
   return engine;

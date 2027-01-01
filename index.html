@@ -13,14 +13,83 @@
     <div class="quick-actions">
       <button id="randomize" class="primary full" title="Clear the canvas and show new growth using your current settings">↻ New random growth</button>
       <div class="palette-actions"><button id="palette-shuffle">Shuffle colors</button><button id="palette-original" class="quiet" title="Restore this motif's original colors">Original</button></div>
+      <div id="gilding">
+        <div class="ground-picker">
+          <label for="background-mode">Background</label>
+          <select id="background-mode">
+            <option value="auto">Palette</option><option value="solid">Solid</option>
+            <option value="wash">Paint wash</option><option value="gold">Gold leaf</option>
+          </select>
+          <input type="color" id="background-color" title="Background color" aria-label="Background color">
+          <input type="color" id="background-shade" title="Second background color" aria-label="Second background color" hidden>
+        </div>
+        <div class="ground-chips" role="group" aria-label="Background colors">
+          <button id="tint-ivory" title="Ivory" aria-label="Ivory"></button>
+          <button id="tint-rose" title="Dusty rose" aria-label="Dusty rose"></button>
+          <button id="tint-lilac" title="Lilac" aria-label="Lilac"></button>
+          <button id="tint-sky" title="Sky blue" aria-label="Sky blue"></button>
+          <button id="tint-sage" title="Sage" aria-label="Sage"></button>
+          <button id="tint-spruce" title="Spruce" aria-label="Spruce"></button>
+          <button id="tint-ink" title="Midnight" aria-label="Midnight"></button>
+        </div>
+        <div id="gold-settings" hidden>
+          <div class="gold-washes" role="group" aria-label="Pink over gold">
+            <button id="wash-rose">Dusty rose</button><button id="wash-leaf">More gold</button><button id="wash-mauve">Mauve</button>
+          </div>
+          <label for="gold-light">Light angle <input type="range" min="-32" max="32" value="0" id="gold-light"><output id="gold-angle" for="gold-light">0°</output></label>
+          <label for="gold-sheen">Gold sheen <input type="range" min="0" max="100" value="24" id="gold-sheen"><output id="sheen-value" for="gold-sheen">24%</output></label>
+        </div>
+        <div class="petal-inks" role="group" aria-label="Motif colors">
+          <span>Motif</span>
+          <button id="ink-cherry" aria-label="Cherry"></button><button id="ink-flame" aria-label="Flame"></button>
+          <button id="ink-pink" aria-label="Azalea"></button><button id="ink-jade" aria-label="Jade"></button>
+          <button id="ink-violet" aria-label="Violet"></button>
+          <input type="color" id="motif-color" title="Custom motif color" aria-label="Custom motif color">
+        </div>
+        <div class="plant-inks">
+          <label>Leaves <input type="color" id="leaf-color"></label>
+          <label>Stems <input type="color" id="stem-color"></label>
+          <button id="reset-inks" class="quiet" title="Restore motif colors and keep this background">Reset inks</button>
+        </div>
+      </div>
+      <div id="field-flower" role="group" aria-label="Wheatfield focal flower" hidden>
+        <button id="field-poppy">Red poppies</button><button id="field-V2">Pink V2</button><button id="field-V2b">Pink V2b</button>
+      </div>
+      <div id="field-ground" role="group" aria-label="Meadow background" hidden>
+        <button id="ground-Spruce">Spruce</button><button id="ground-Laurel">Laurel</button><button id="ground-Ivy">Ivy</button>
+        <button id="ground-Ivory">Ivory</button><button id="ground-Pine">Pine</button><button id="ground-Forest">Forest</button><button id="ground-Juniper">Juniper</button>
+      </div>
+      <div id="lily-pairs" role="group" aria-label="Lily and harebell color pairs" hidden>
+        <button id="lily-pair-A">A</button><button id="lily-pair-B">B</button><button id="lily-pair-C">C</button>
+        <button id="lily-pair-D">D</button><button id="lily-pair-E">E</button><button id="lily-pair-F">F</button>
+      </div>
+      <div id="cornflower-blues" role="group" aria-label="Cornflower blue" hidden>
+        <label>Blue flowers<select id="cornflower-shape"><option value="">Original shape</option><option value="V2">V2 · 10 florets</option><option value="V2b">V2b · 9 florets</option><option value="V5">V5 · Five tips</option><option value="V6">V6 · Three tips</option></select></label>
+        <div><button id="blue-classic">Classic</button><button id="blue-field">Field</button><button id="blue-pale">Pale</button><button id="blue-electric">Electric</button></div>
+      </div>
       <div class="palette-preview"><span id="palette-name">Original colors</span><div class="palette-swatches" aria-label="Current palette"><i id="palette-chip-0"></i><i id="palette-chip-1"></i><i id="palette-chip-2"></i><i id="palette-chip-3"></i><i id="palette-chip-4"></i></div></div>
     </div>
     <section><div class="section-title">01 <h2>Choose your motifs</h2></div>
       <input id="arrangement" type="hidden" value="layered">
       <div class="gallery-tabs" aria-label="Preview groups"><button id="gallery-tab-nouveau" aria-pressed="false">Art Nouveau</button><button id="gallery-tab-photos" aria-pressed="false">From photos</button><button id="gallery-tab-wild" aria-pressed="false">Wild studies</button><button id="gallery-tab-paper" aria-pressed="true" class="active">Paper</button></div>
-      <div id="gallery-nouveau" class="study-gallery" aria-label="Art Nouveau motifs" hidden><button id="study-iris" class="study-card" aria-label="Grow Iris" aria-pressed="false" title="Iris"><img src="assets/nouveau/iris.png" width="196" height="284" alt=""><span>Iris</span></button>
+      <div id="gallery-nouveau" class="study-gallery" aria-label="Art Nouveau motifs" hidden>
+        <div class="gold-studies" role="group" aria-label="Gold leaf studies">
+          <button id="gold-cherry" aria-label="Cherry irises on dusty rose"><img src="assets/nouveau/gold-cherry.png" alt="">Cherry</button>
+          <button id="gold-flame" aria-label="Flame lilies on gold"><img src="assets/nouveau/gold-flame.png" alt="">Flame</button>
+          <button id="gold-pink" aria-label="Azalea pink roses on mauve"><img src="assets/nouveau/gold-pink.png" alt="">Azalea</button>
+          <button id="gold-jade" aria-label="Jade meadow on dusty rose"><img src="assets/nouveau/gold-jade.png" alt="">Jade</button>
+        </div>
+<button id="meadow-pine" class="study-card" aria-label="Grow a golden wheatfield on dark green" aria-pressed="false"><img src="assets/nouveau/pine-meadow.png" width="200" height="289" alt=""><span>Golden wheatfield</span></button>
+<button id="meadow-sweep" class="study-card" aria-label="Grow a windswept meadow" aria-pressed="false"><img src="assets/nouveau/windswept.png" width="200" height="289" alt=""><span>Windswept meadow</span></button>
+<button id="study-wheatfield" class="study-card" aria-label="Grow poppies and cornflowers" aria-pressed="false" title="Poppies and cornflowers"><img src="assets/nouveau/wheatfield.png" width="200" height="289" alt=""><span>Poppies &amp; cornflowers</span></button>
+<button id="study-lily" class="study-card" aria-label="Grow pink lilies and sky-blue harebells" aria-pressed="false" title="Pink lilies and sky-blue harebells"><img src="assets/nouveau/lily.png" width="200" height="284" alt=""><span>Lilies &amp; harebells</span></button>
+<button id="study-iris" class="study-card" aria-label="Grow Iris" aria-pressed="false" title="Iris"><img src="assets/nouveau/iris.png" width="196" height="284" alt=""><span>Iris</span></button>
 <button id="study-ginkgo" class="study-card" aria-label="Grow Ginkgo" aria-pressed="false" title="Ginkgo"><img src="assets/nouveau/ginkgo.png" width="196" height="284" alt=""><span>Ginkgo</span></button>
-<button id="study-rose" class="study-card" aria-label="Grow Roses" aria-pressed="false" title="Roses"><img src="assets/nouveau/rose.png" width="196" height="284" alt=""><span>Roses</span></button></div>
+<button id="study-rose" class="study-card" aria-label="Grow Roses" aria-pressed="false" title="Roses"><img src="assets/nouveau/rose.png" width="196" height="284" alt=""><span>Roses</span></button>
+<button id="cornflowers-V2" class="study-card" aria-pressed="false"><img src="assets/nouveau/cornflower-V2.png" width="200" height="200" alt=""><span>Cornflower V2</span></button>
+<button id="cornflowers-V2b" class="study-card" aria-pressed="false"><img src="assets/nouveau/cornflower-V2b.png" width="200" height="200" alt=""><span>Cornflower V2b</span></button>
+<button id="cornflowers-V5" class="study-card" aria-pressed="false"><img src="assets/nouveau/cornflower-V5.png" width="200" height="200" alt=""><span>Cornflower V5</span></button>
+<button id="cornflowers-V6" class="study-card" aria-pressed="false"><img src="assets/nouveau/cornflower-V6.png" width="200" height="200" alt=""><span>Cornflower V6</span></button></div>
       <div id="gallery-photos" class="study-gallery" aria-label="Photo-derived motifs" hidden><button id="study-photo-hydrangea" class="study-card" aria-label="Grow Hydrangea · graphic" aria-pressed="false" title="Hydrangea · graphic"><img src="assets/photos/hydrangea.png" width="196" height="284" alt=""><span>Hydrangea · graphic</span></button>
 <button id="study-botanical-hydrangea" class="study-card" aria-label="Grow Hydrangea · detail" aria-pressed="false" title="Hydrangea · detail"><img src="assets/photos/botanical-hydrangea.png" width="196" height="284" alt=""><span>Hydrangea · detail</span></button>
 <button id="study-photo-meadow" class="study-card" aria-label="Grow Meadow · graphic" aria-pressed="false" title="Meadow · graphic"><img src="assets/photos/meadow.png" width="196" height="284" alt=""><span>Meadow · graphic</span></button>
@@ -43,11 +112,40 @@
       <p class="hint"><a href="experiments/" target="_blank" rel="noopener">Explore the wild motif collection ↗</a></p>
     </section>
     <section><div class="section-title">02 <h2>Experiment</h2></div>
+      <div id="field-controls" hidden>
+        <label class="field-seed">Variation seed<input type="number" id="field-seed" min="0" max="4294967295" step="1" value="0"></label>
+        <label class="field-seed">Composition<select id="field-branching"><option value="sweep">Windswept</option><option value="botanical">Botanical</option><option value="free">Free curves</option></select></label>
+        <label for="field-wind">Shared sway <output id="field-wind-value">35%</output></label>
+        <input type="range" id="field-wind" min="0" max="100" step="5" value="35">
+        <label for="field-curve">Stem curvature <output id="field-curve-value">60%</output></label>
+        <input type="range" id="field-curve" min="0" max="100" step="5" value="60">
+        <label class="check"><input type="checkbox" id="field-crossings" checked>Allow stems to cross</label>
+        <label class="check"><input type="checkbox" id="field-bare">Hide wheat and foliage</label>
+        <details class="advanced"><summary>Flowers, wheat and foliage</summary>
+        <div class="field-counts">
+          <label for="field-poppies" id="field-poppy-label">Poppies</label>
+          <input type="number" id="field-poppies" min="0" max="20" value="2">
+          <select id="field-poppies-basis" aria-label="Poppy count mode"><option value="fixed">Fixed</option><option value="area">Per area</option></select>
+          <label for="field-cornflowers">Cornflowers</label>
+          <input type="number" id="field-cornflowers" min="0" max="40" value="10">
+          <select id="field-cornflowers-basis" aria-label="Cornflower count mode"><option value="fixed">Fixed</option><option value="area">Per area</option></select>
+          <label for="field-wheat">Wheat ears</label>
+          <input type="number" id="field-wheat" min="0" max="160" value="0">
+          <select id="field-wheat-basis" aria-label="Wheat count mode"><option value="fixed">Fixed</option><option value="area">Per area</option></select>
+        </div>
+        <p class="hint" id="field-totals" aria-live="polite"></p>
+        <p class="hint" id="field-area-hint" hidden>Per area scales the count with panel area, relative to the 176 × 260 arch.</p>
+        <label for="field-foliage">Foliage</label>
+        <select id="field-foliage"><option value="0">Stems only</option><option value="16">Light</option><option value="36">Moderate</option><option value="64">Full</option></select>
+        </details>
+      </div>
+      <div id="family-controls">
       <label for="variety">Motif families <output id="variety-value">4</output></label><input id="variety" type="range" min="2" max="4" step="1" value="4" disabled>
       <label for="density">Fill density <output id="density-value">Full</output></label><input id="density" type="range" min="1" max="3" value="2">
+      </div>
       <label for="scale">Motif scale <output id="scale-value">1.00×</output></label><input id="scale" type="range" min="7" max="20" value="14">
       <p class="hint" id="scale-hierarchy">Three scales: focal flowers → companions → tiny details.</p>
-      <label for="filigree-style">Filigree</label><select id="filigree-style" disabled><option value="even" selected>Even texture</option><option value="flowing">Flowing rhythm</option><option value="free">Free growth</option></select>
+      <div id="filigree-controls"><label for="filigree-style">Filigree</label><select id="filigree-style" disabled><option value="even" selected>Even texture</option><option value="flowing">Flowing rhythm</option><option value="free">Free growth</option></select></div>
       <p class="hint" id="filigree-description" hidden></p>
       <label for="motif-detail">Motif detail</label><select id="motif-detail"><option value="1">Clean silhouettes</option><option value="2" selected>Engraved · veins & contours</option><option value="3">Ornate · fine hatching</option></select>
       <div class="buttons"><button id="play">Grow</button><button id="reset" class="quiet">Restart from seed</button></div>

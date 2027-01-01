@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),canvas=document.createElement('canvas'),
 let study,pending=0,engine=null,currentKey='',generationError='',closed=false,exportingPNG=false;
 const completed=new Map();
 const generator=new QuickGenerator({createWorker:()=>new Worker(new URL('./motif-worker.js',import.meta.url),{type:'module'}),createEngine:settings=>createMarginEngine(settings),schedule:fn=>setTimeout(fn,0),cancelSchedule:id=>clearTimeout(id),now:()=>Date.now()});
-const ids={format:'format',title:'title',body:'body',style:'style',growth:'growth',motif:'motif',motifScale:'motif-scale',packingTightness:'packing-tightness',fullness:'fullness',stemCurves:'stem-curves',showFootprints:'show-footprints',showHeatmap:'show-heatmap',variety:'variety',filigreeStyle:'filigree-style',chaos:'chaos',treatment:'treatment',overlap:'overlap',palette:'palette',borderBackground:'border-background',seed:'seed',density:'density',detail:'detail',fontSize:'font-size',leading:'leading',alignment:'alignment',initial:'initial'};
+const ids={wheatDensity:'wheat-density',format:'format',title:'title',body:'body',style:'style',growth:'growth',motif:'motif',motifScale:'motif-scale',packingTightness:'packing-tightness',fullness:'fullness',stemCurves:'stem-curves',showFootprints:'show-footprints',showHeatmap:'show-heatmap',variety:'variety',filigreeStyle:'filigree-style',chaos:'chaos',treatment:'treatment',overlap:'overlap',palette:'palette',borderBackground:'border-background',seed:'seed',density:'density',detail:'detail',fontSize:'font-size',leading:'leading',alignment:'alignment',initial:'initial'};
 const measure=(text,size,weight='normal')=>{if(!context)return approximateMeasure(text,size,weight);context.font=`${weight} ${size}px Georgia, "Palatino Linotype", serif`;return context.measureText(text).width;};
 function read(){return normalizeSettings(Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,['initial','showFootprints','showHeatmap'].includes(key)?$(id).checked:$(id).value])));}
 function write(settings){for(const [key,id] of Object.entries(ids))if(['initial','showFootprints','showHeatmap'].includes(key))$(id).checked=settings[key];else $(id).value=settings[key];}
@@ -14,6 +14,13 @@ function present(settings){
   for(const [id,value] of [['density-value',settings.density+'%'],['packing-tightness-value',settings.packingTightness+'%'],['fullness-value',settings.fullness.toFixed(2)+'×'],['stem-curves-value',settings.stemCurves+'%'],['motif-scale-value',settings.motifScale.toFixed(2)+'×'],['variety-value',settings.variety],['overlap-value',settings.overlap+'%'],['chaos-value',settings.chaos+'%'],['detail-value',settings.detail],['font-size-value',settings.fontSize],['leading-value',settings.leading.toFixed(2)]])$(id).textContent=value;
   $('format-note').textContent=format.tablet?`${format.outputWidth} × ${format.outputHeight} pixels · 140 px border (7% of the short edge), flush to all four edges.`:'The original manuscript composition.';
   $('growth-mode-controls').hidden=format.tablet;$('growth').value=settings.growth;
+  const meadow=motif&&settings.motif==='wheatfield';
+  $('wheat-controls').hidden=!meadow;
+  $('companion-controls').hidden=meadow;
+  $('wheat-value').textContent=settings.wheatDensity+'%';
+  $('green-backgrounds').hidden=!meadow;
+  $('background-auto').textContent=meadow?'Celadon · original':'Match the treatment';
+  if(!meadow&&$('border-background').value!==settings.borderBackground)$('border-background').value=settings.borderBackground;
   $('export-png').hidden=!format.tablet;$('page').setAttribute('data-format',format.id);document.body.dataset.format=format.id;
   $('motif-controls').hidden=!motif;$('legacy-controls').hidden=motif;$('chaos-controls').hidden=!organic;$('overlap-controls').hidden=motif;
   for(const key of Object.keys(PAGE_MOTIFS))$('page-motif-'+key).setAttribute('aria-pressed',String(motif&&settings.motif===key));
@@ -21,6 +28,10 @@ function present(settings){
   $('growth-note').textContent=GROWTH_MODES[settings.growth].note;$('chaos').disabled=!organic;
   $('treatment-note').textContent=motif?({airy:'Open growth with fewer branches and fine details.',layered:'Full growth with flowers, plant-specific foliage and fine ornament.',illuminated:'Full growth; the automatic background uses a deep color.'}[settings.treatment]):organic?({airy:'Lighter growth with more open parchment.',layered:'Fuller growth with overlapping foreground and background details.',illuminated:'Full growth with gold rules; the automatic background uses a deep color.'}[settings.treatment]):TREATMENTS[settings.treatment].note;
   $('overlap').disabled=motif||(!organic&&settings.treatment==='airy');
+  if(meadow){
+    $('growth-note').textContent='Poppies and cornflower sprays follow the page. Wheat and leaves grow into the spaces between them.';
+    $('treatment-note').textContent='Airy opens up the margin. Dense illumination adds a deeper band of wheat.';
+  }
   $('preview-caption').textContent=(motif?PAGE_MOTIFS[settings.motif].name:STYLES[settings.style].name)+' · '+GROWTH_MODES[settings.growth].name+' · '+PALETTES[settings.palette].name;
   const growing=motif&&!engine.done,overflow=study.layout.overflow;
   $('overflow').hidden=!overflow;$('export').disabled=overflow||growing;$('print').disabled=overflow||growing;$('export-png').disabled=overflow||growing||exportingPNG;
@@ -68,8 +79,8 @@ $('export-png').addEventListener('click',async()=>{
   finally{exportingPNG=false;$('export-png').textContent='Download tablet PNG';$('export-png').disabled=study.layout.overflow||(study.settings.growth==='motif'&&!engine?.done);}
 });
 $('print').addEventListener('click',()=>{if(study&&!$('print').disabled)window.print();});
-const requestedFormat=window.location?.search?new URLSearchParams(window.location.search).get('format'):'folio';
-write(normalizeSettings({...DEFAULTS,format:requestedFormat}));render();
+const query=window.location?.search?new URLSearchParams(window.location.search):null;
+write(normalizeSettings({...DEFAULTS,format:query?.get('format'),motif:query?.get('motif')}));render();
 document.fonts?.ready.then(()=>render());
 window.addEventListener('pagehide',()=>{closed=true;clearTimeout(pending);generator.cancel();});
 window.addEventListener('pageshow',()=>{if(closed){closed=false;currentKey='';render();}});

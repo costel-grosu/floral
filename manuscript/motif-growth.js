@@ -7,11 +7,13 @@ import {supportFlower,hasFlowerAxis,flowerStemWidth} from '../src/flower-support
 import {strokeOutline} from '../src/strokes.js';
 import {createMarginPaint,motifColorFamily} from './colors.js';
 import {marginGuides} from './margin-guides.js';
+import {MeadowMargin} from './meadow-margin.js';
 import {pageFormat} from './formats.js';
 import {packingProxy,packedStemWidth,leafSpine,scaleFromSpine} from '../src/packing.js';
 
 const P=(x,y)=>({x,y,z:0}),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const PAGE_MOTIFS={
+  wheatfield:{name:'Golden wheatfield',image:'../assets/nouveau/pine-meadow.png'},
   rose:{name:'Roses',image:'../assets/nouveau/rose.png'},
   iris:{name:'Irises',image:'../assets/nouveau/iris.png'},
   ginkgo:{name:'Ginkgo',image:'../assets/nouveau/ginkgo.png'},
@@ -35,7 +37,7 @@ export class MarginPanel extends Panel{
   outline(){const f=this.format,i=f.hardInset;return [P(i,f.height-i),P(f.width-i,f.height-i),P(f.width-i,i),P(i,i),P(i,f.height-i)].map(p=>pageToGrowth(p,f));}
 }
 
-export function marginLayoutKey(settings){return JSON.stringify([settings.motif,settings.seed,settings.density,settings.motifScale,settings.variety,settings.filigreeStyle,settings.treatment,settings.packingTightness??70,settings.stemCurves??75,pageFormat(settings).id]);}
+export function marginLayoutKey(settings){return JSON.stringify([settings.motif,settings.seed,settings.density,settings.motifScale,settings.variety,settings.filigreeStyle,settings.treatment,settings.packingTightness??70,settings.stemCurves??75,settings.motif==='wheatfield'?settings.wheatDensity??100:null,pageFormat(settings).id]);}
 
 function initializeMarginPlan(engine,settings){
   const format=pageFormat(settings),size=format.motifSize,toGrowth=p=>pageToGrowth(p,format);
@@ -84,9 +86,12 @@ function initializeMarginPlan(engine,settings){
 
 export function createMarginEngine(settings,textSafe){
   const pattern=Object.hasOwn(PAGE_MOTIFS,settings.motif)?settings.motif:'rose',format=pageFormat(settings);
-  const engine=new GrowthEngine({pattern,panel:new MarginPanel(textSafe,format),kind:'rectangle',aspect:.988,canvasSize:(format.tablet?Math.max(format.width,format.height):format.height)/UNIT/130,maxRadius:10*(settings.motifScale||1)*format.motifSize,detail:1+settings.density/50,variety:settings.variety||4,filigreeStyle:settings.filigreeStyle||'flowing',randomSeed:settings.seed,cell:format.tablet?.85:.95,packingTightness:settings.packingTightness??70});
+  const panel=new MarginPanel(textSafe,format);
+  if(pattern==='wheatfield')panel.fieldGrowth=new MeadowMargin(panel,settings,UNIT);
+  const engine=new GrowthEngine({pattern,panel,kind:'rectangle',aspect:.988,canvasSize:(format.tablet?Math.max(format.width,format.height):format.height)/UNIT/130,maxRadius:10*(settings.motifScale||1)*format.motifSize,detail:1+settings.density/50,variety:settings.variety||4,filigreeStyle:settings.filigreeStyle||'flowing',randomSeed:settings.seed,cell:format.tablet?.85:.95,packingTightness:settings.packingTightness??70});
   engine.candidateScale=format.motifSize;
-  initializeMarginPlan(engine,settings);engine.marginKey=marginLayoutKey(settings);return engine;
+  if(!panel.fieldGrowth)initializeMarginPlan(engine,settings);
+  engine.marginKey=marginLayoutKey(settings);return engine;
 }
 
 export function advanceMarginEngine(engine,phases=120){
@@ -145,7 +150,20 @@ export function paintMarginBorder(engine,settings,palette,textSafe=engine.panel.
   };
   const fullness=settings.fullness??1.35,stemFullness=1+(fullness-1)*.65;
   for(const event of engine.events)if(event.path.length>1){
-    const points=strokeOutline(event.path,event.width*stemFullness,event.tipWidth===undefined?undefined:event.tipWidth*stemFullness).map(toPage);
+    const outline=strokeOutline(event.path,event.width*stemFullness,event.tipWidth===undefined?undefined:event.tipWidth*stemFullness);
+    if(engine.panel.fieldGrowth&&event.parent<0){
+      // Free ends taper into the preceding spray, even at a corner.
+      const count=event.path.length;
+      for(let i=0;i<.23*count;i++){
+        const base=event.path[i],t=i/(.23*count);
+        for(const j of [i,2*count-1-i]){
+          const q=outline[j];
+          outline[j]=P(base.x+(q.x-base.x)*t,base.y+(q.y-base.y)*t);
+        }
+      }
+      outline[2*count]=outline[0];
+    }
+    const points=outline.map(toPage);
     for(const piece of stemPieces(points))parts.push({points:piece,fill:paint(style[event.ink]||style.stem),stroke:null,width:0,closed:true,layer:1,kind:'stem',eventId:event.id,stage:event.stage});
   }
   // Keep the focal faces and hosted visitors legible when plant silhouettes overlap.

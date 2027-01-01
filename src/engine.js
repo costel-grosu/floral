@@ -27,7 +27,7 @@ export class Panel {
 }
 
 export class GrowthEngine {
-  constructor({kind='arch',aspect=1,canvasSize=1,maxRadius=14,detail=2,variety=4,filigreeStyle='even',randomSeed=0,cell=1.1,pattern='spirals',panel=null,packingTightness=0}={}) {
+  constructor({kind='arch',aspect=1,canvasSize=1,maxRadius=14,detail=2,variety=4,filigreeStyle='even',randomSeed=0,cell=1.1,pattern='spirals',panel=null,packingTightness=0,fieldSettings}={}) {
     if(!ARRANGEMENTS[pattern])throw new Error(`Unknown arrangement: ${pattern}`);
     this.pattern=pattern;this.filigreeStyle=['free','flowing','even'].includes(filigreeStyle)?filigreeStyle:'even';this.randomSeed=Math.trunc(randomSeed)>>>0;
     this.canvasSize=Math.max(1,Math.min(3,canvasSize));this.variety=Math.max(2,Math.min(4,Math.round(variety)));
@@ -39,7 +39,8 @@ export class GrowthEngine {
     this.field=new Float32Array(this.nx*this.ny);this.mask=new Uint8Array(this.field.length);
     this.fieldRevision=0;
     this.candidates=[];this.target=null;this.proposal=null;this.rejections=0;
-    this.addSeed(ARRANGEMENTS[pattern].preset?point(0,-56*this.canvasSize):point(-this.panel.width*.25,-48*this.canvasSize));
+    if(ARRANGEMENTS[pattern].fieldDefaults)this.fieldSettings=fieldSettings;
+    else this.addSeed(ARRANGEMENTS[pattern].preset?point(0,-56*this.canvasSize):point(-this.panel.width*.25,-48*this.canvasSize));
     initializeArrangement(this);
   }
   get stage() {return ARRANGEMENTS[this.pattern].stages[this.stageIndex];}
@@ -150,6 +151,7 @@ export class GrowthEngine {
       const p=this.position(i);if(rejected.within(p,r*.7))continue;
       this.candidates.push({...p,radius:r,...(this.randomSeed?{priority:r*(.82+.36*this.variation(i+this.stageIndex*131071+this.events.length*8191))}:{})});
     }
+    ARRANGEMENTS[this.pattern].rankCandidates?.(this);
     this.candidates.sort((a,b)=>(b.priority??b.radius)-(a.priority??a.radius)||a.y-b.y||a.x-b.x);
     this.candidateIndex=0;this.blockedCandidates=new Uint8Array(this.candidates.length);
   }
@@ -167,6 +169,7 @@ export class GrowthEngine {
   }
   parents(target) {
     if(plannedStage(this)||this.pattern==='flowers')return arrangementParents(this,target,[]);
+    if(ARRANGEMENTS[this.pattern].growthParents)return ARRANGEMENTS[this.pattern].growthParents(this,target);
     // Committed paths do not change. Cache their attachment samples, and rank
     // each sample once instead of recalculating distances inside a full sort.
     if(this.parentEvents!==this.events||this.parentSeeds!==this.seeds||this.parentSeedCount!==this.seeds.length){
@@ -262,5 +265,5 @@ export class GrowthEngine {
     this.excludeTarget();this.rejections++;this.phase='choose';return {phase:'reject'};
   }
   step() {const n=this.events.length;let result;for(let i=0;i<2000&&!this.done&&this.events.length===n;i++)result=this.advance();return result;}
-  serialize() {return {version:3,domain:{type:'plane',region:this.panel.kind,width:this.panel.width,height:this.panel.height},settings:{pattern:this.pattern,maxRadius:this.maxRadius,detail:this.detail,cell:this.baseCell,...(this.packingTightness?{packingTightness:this.packingTightness}:{}),...(this.randomSeed?{randomSeed:this.randomSeed}:{}),...(this.canvasSize!==1?{canvasSize:this.canvasSize}:{}),...(ARRANGEMENTS[this.pattern].preset?{variety:this.variety,...(this.filigreeStyle!=='free'?{filigreeStyle:this.filigreeStyle}:{})}:{})},samplingCell:this.cell,stage:this.stage,done:this.done,seeds:this.seeds,anchors:this.anchors,events:this.events};}
+  serialize() {return {version:3,domain:{type:'plane',region:this.panel.kind,width:this.panel.width,height:this.panel.height},settings:{pattern:this.pattern,...(this.fieldSettings?{fieldSettings:{...this.fieldSettings}}:{}),maxRadius:this.maxRadius,detail:this.detail,cell:this.baseCell,...(this.packingTightness?{packingTightness:this.packingTightness}:{}),...(this.randomSeed?{randomSeed:this.randomSeed}:{}),...(this.canvasSize!==1?{canvasSize:this.canvasSize}:{}),...(ARRANGEMENTS[this.pattern].preset?{variety:this.variety,...(this.filigreeStyle!=='free'?{filigreeStyle:this.filigreeStyle}:{})}:{})},samplingCell:this.cell,stage:this.stage,done:this.done,seeds:this.seeds,anchors:this.anchors,events:this.events};}
 }

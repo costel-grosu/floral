@@ -1,8 +1,18 @@
 import {colorHSL,hslColor,paletteColor} from '../src/palette.js';
+import {meadowGreens,wheatfieldStudy} from '../src/wheatfield.js';
+export const bookGreens={...meadowGreens,Celadon:'#c6d9c0',Linden:'#e1e6c9',Sage:'#9bbba4'};
+
+function meadowGround(settings){
+  if(settings.motif!=='wheatfield'||settings.growth!=='motif')return null;
+  const choice=settings.borderBackground||'auto';
+  return choice==='auto'?'Celadon':Object.hasOwn(bookGreens,choice)?choice:null;
+}
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export function borderBackgroundColor(settings,palette){
+  const green=meadowGround(settings);
+  if(green)return bookGreens[green];
   const choice=settings.borderBackground||'auto';
   if(choice==='paper')return palette.paper;
   return choice==='deep'||(choice==='auto'&&settings.treatment==='illuminated')?palette.borderDeep:palette.borderTint;
@@ -14,6 +24,8 @@ export function motifColorFamily(motif,pattern){
   if(!motif||motif.kind!=='flower')return 'foliage';
   if(motif.visitor||motif.variant?.startsWith('swallowtail'))return 'insect';
   const variant=motif.variant||'';
+  if(variant.endsWith('cornflower'))return 'blue';
+  if(variant==='wheat-ear')return 'gold';
   if(variant.startsWith('striped-tulip'))return 'tulip';
   if(/ginkgo|seedpod|seedcluster/.test(variant))return 'gold';
   if(variant==='palmette')return 'foliage';
@@ -27,6 +39,17 @@ export function motifColorFamily(motif,pattern){
 }
 
 export function createMarginPaint(palette,style,settings,pattern){
+  const green=meadowGround(settings);
+  if(green){
+    const field=wheatfieldStudy.fieldPalette(green)||{version:1,pattern:'wheatfield',colors:{...style,
+      stem:'#376553',leaf:'#47765a',edge:'#315944',vein:'#d4db9c',cornflower:'#32634f',poppy:'#456334',
+      stubble:'#ad8035',straw:'#ba8327',frame:'#ae8132'}},colors=new Map();
+    return color=>{
+      if(!color)return null;
+      if(!colors.has(color))colors.set(color,paletteColor(color,field,style));
+      return colors.get(color);
+    };
+  }
   const dark=colorHSL(borderBackgroundColor(settings,palette)).l<.4;
   const tones=Object.fromEntries(Object.entries(palette.primaries).map(([name,color])=>[name,colorHSL(color)]));
   const leaf=colorHSL(palette.leaf),vein=colorHSL(palette.leafLight);

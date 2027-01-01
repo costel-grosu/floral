@@ -4,7 +4,9 @@ import {NOUVEAU_STYLES,nouveauFlower} from './nouveau-motifs.js';
 import {PHOTO_PALETTES,PHOTO_PATTERN_PALETTES,photoMotifGeometry} from './photo-motifs.js';
 import {embellishMotif} from './embellishments.js';
 import {strokeOutline} from './strokes.js';
-import {paletteColor} from './palette.js';
+import {appearance,paletteColor} from './palette.js';
+import {shadePetals} from './paint-palettes.js';
+import {groundSVG} from './painted-ground.js';
 import {WILD_STYLES,WILD_MOTIFS,wildMotifGeometry} from './wild-motifs.js';
 const P=(x,y)=>({x,y,z:0});
 const circle=(center,r,n=48)=>Array.from({length:n+1},(_,i)=>P(center.x+r*Math.cos(i*Math.PI*2/n),center.y+r*Math.sin(i*Math.PI*2/n)));
@@ -15,19 +17,33 @@ const styleFor=pattern=>WILD_STYLES[pattern]||(pattern==='botanical-hydrangea'?{
   pattern==='willow'?{leaf:'#a6bd79',edge:'#253c26',stem:'#3b5630'}:{leaf:'#176437',edge:'#14271e',stem:'#17251d'}));
 export const patternStyle=pattern=>({...styleFor(pattern),background:styleFor(pattern).background||(pattern==='vase'?'#b71929':pattern==='willow'?'#eef0d4':'#fffdf7')});
 
-export function motifGeometry(motif,pattern='layered',detail=1) {
+export function motifGeometry(motif,pattern='layered',detail=1,palette=null) {
+  const parts=motifParts(motif,pattern,detail,palette);
+  if(palette?.paints&&pattern==='vase'){
+    for(const part of parts){
+      if(part.fill==='#fff8e4')part.paletteRole=motif.kind==='flower'?'petal':'main-leaf';
+      if(part.stroke==='#b71929')part.strokePaletteRole='shadow';
+    }
+  }
+  if((!palette?.wash&&!palette?.paints?.petal)||motif.kind!=='flower')return parts;
+  if(motif.variant===palette.blueFlower||(palette.pinkCornflower&&motif.variant==='field-poppy'))return parts;
+  return shadePetals(motif,parts);
+}
+function motifParts(motif,pattern,detail,palette){
   if(WILD_MOTIFS[motif.variant])return wildMotifGeometry(motif,pattern,detail);
   if(motif.plantModel)return baseMotifGeometry(motif,pattern,detail);
+  if(pattern==='wheatfield'||motif.variant==='lily'||motif.variant==='harebell')return baseMotifGeometry(motif,pattern,detail,palette);
   if(motif.variant?.startsWith('swallowtail'))return baseMotifGeometry(motif,pattern,detail);
   if(motif.variant?.endsWith('-botanical'))return baseMotifGeometry(motif,pattern);
   return embellishMotif(motif,baseMotifGeometry(motif,pattern),styleFor(pattern),detail);
 }
-function baseMotifGeometry(motif,pattern,detail=1) {
+function baseMotifGeometry(motif,pattern,detail=1,palette=null) {
   const shapes=[],style=styleFor(pattern),r=motif.radius,c=motif.center;
   const add=(points,fill,stroke=null,width=.14,closed=true,layer=0)=>shapes.push({points,fill,stroke,width,closed,layer});
   if(motif.kind!=='flower'){
     const outline=motif.outline||leafShape(P(c.x-r*.9*Math.cos(motif.angle),c.y-r*.9*Math.sin(motif.angle)),motif.angle,r*1.8,.24,0).outline;
-    add(outline,motif.kind==='accent'?(style.accent||'#14271e'):style.leaf,pattern==='vase'||motif.kind==='accent'?null:style.edge,.12);
+    const blade=motif.variant==='wheat-blade';
+    add(outline,motif.kind==='accent'?(style.accent||'#14271e'):blade?style.straw:style.leaf,pattern==='vase'||motif.kind==='accent'?null:blade?style.frame:style.edge,.12);
     if(motif.vein&&motif.kind!=='accent'&&motif.kind!=='drop'){
       if(pattern==='willow')add(motif.vein,null,'#4c623b',.09,false);
       if(NOUVEAU_STYLES[pattern]||PHOTO_PATTERN_PALETTES[pattern]){
@@ -48,7 +64,7 @@ function baseMotifGeometry(motif,pattern,detail=1) {
     return shapes;
   }
   const photo=photoMotifGeometry(motif,PHOTO_PATTERN_PALETTES[pattern]||motif.palette,detail);if(photo)return photo;
-  const nouveau=nouveauFlower(motif,pattern);if(nouveau)return nouveau.sort((a,b)=>a.layer-b.layer);
+  const nouveau=nouveauFlower(motif,pattern,detail,palette);if(nouveau)return nouveau.sort((a,b)=>a.layer-b.layer);
   if(motif.variant==='bluebell'){
     // One two-lobed silhouette: broad petals with a pinched waist, not two
     // intersecting leaf meshes. The flower faces away from its supporting stem.
@@ -87,16 +103,20 @@ function baseMotifGeometry(motif,pattern,detail=1) {
   add(circle(c,r*.085),'#e9c7d9',null,0,true,3);return shapes;
 }
 
-export function studySVG(engine,{showProxies=false,motifDetail=1,palette=null}={}) {
+export function studySVG(engine,presentation={}) {
+  const {showProxies=false,motifDetail=1}=presentation;
   const style=patternStyle(engine.pattern),f=n=>Number(n.toFixed(3));
+  const {palette,ground}=appearance(engine.pattern,style,presentation);
   const color=(value,role)=>value?paletteColor(value,palette,style,role):'none';
   const path=points=>points.map((p,i)=>`${i?'L':'M'}${f(p.x)},${f(-p.y)}`).join(' ');
-  const elements=[`<path d="${path(engine.panel.outline())} Z" fill="${color(style.background)}" stroke="#aeb9a0" stroke-width=".2"/>`];
+  const outline=path(engine.panel.outline())+' Z';
+  const elements=[`<path d="${outline}" fill="${ground.color}" stroke="#aeb9a0" stroke-width=".2"/>`];
+  if(ground.mode==='gold'||ground.mode==='wash')elements.push(groundSVG(ground,engine.panel.width,engine.panel.height,outline));
   // Match the scene's depth ordering: flower disks cover supporting stems,
   // including vase connections created after the planned flowers.
-  for(const event of engine.events)if(event.path.length>1)elements.push(`<path d="${path(strokeOutline(event.path,event.width,event.tipWidth))} Z" fill="${color(style[event.ink]||style.stem)}" stroke="none"/>`);
+  for(const event of engine.events)if(event.path.length>1)elements.push(`<path d="${path(strokeOutline(event.path,event.width,event.tipWidth))} Z" fill="${color(style[event.ink]||style.stem,event.ink==='frame'?null:'main-stem')}" stroke="none"/>`);
   for(const event of engine.events){
-    for(const d of event.decorations)for(const shape of motifGeometry(d,engine.pattern,motifDetail))elements.push(`<path d="${path(shape.points)}${shape.closed?' Z':''}" fill="${color(shape.fill,shape.paletteRole)}" stroke="${color(shape.stroke,shape.strokePaletteRole)}" stroke-width="${shape.width}"/>`);
+    for(const d of event.decorations)for(const shape of motifGeometry(d,engine.pattern,motifDetail,palette))elements.push(`<path d="${path(shape.points)}${shape.closed?' Z':''}" fill="${color(shape.fill,shape.paletteRole)}" stroke="${color(shape.stroke,shape.strokePaletteRole)}" stroke-width="${shape.width}"/>`);
     if(showProxies)for(const d of event.decorations)elements.push(d.outline?`<path d="${path(d.outline)} Z" fill="none" stroke="#388fa8" stroke-width=".15"/>`:`<circle cx="${d.center.x}" cy="${-d.center.y}" r="${d.radius}" fill="none" stroke="#388fa8" stroke-width=".15"/>`);
   }
   const width=engine.panel.width+12,height=engine.panel.height+12;

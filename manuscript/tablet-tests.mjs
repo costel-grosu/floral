@@ -6,7 +6,8 @@ const intersects=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+
 
 export function runTabletTests({landscapeOnly=false}={}){
   const reports=[],cases=landscapeOnly?[]:Object.keys(PAGE_MOTIFS).map(motif=>({format:'oneplus-pad',motif}));
-  cases.push({format:'oneplus-pad-landscape',motif:'iris',borderBackground:'deep'},
+  cases.push({format:'oneplus-pad-landscape',motif:'wheatfield'},
+    {format:'oneplus-pad-landscape',motif:'iris',borderBackground:'deep'},
     {format:'oneplus-pad-landscape',motif:'rose',density:100,motifScale:1.3,fullness:1.8,packingTightness:100,stemCurves:100});
   for(const input of cases){
     const settings=normalizeSettings(input),format=pageFormat(settings),engine=completeMarginEngine(settings),study=buildManuscript(settings),inner=format.textSafe;
@@ -25,7 +26,8 @@ export function runTabletTests({landscapeOnly=false}={}){
       assert.ok(!intersects(box,inner),'No motif enters the central reading area');
     }
     for(const box of study.layout.boxes)assert.ok(box.x>=inner.x&&box.y>=inner.y&&box.x+box.width<=inner.x+inner.width&&box.y+box.height<=inner.y+inner.height,'Tablet text is reflowed inside the clear center');
-    for(const stage of ['framework','blossoms','leaves','companions','foliage','filigree','jewels'])assert.ok(engine.stageCounts[stage]>0,`${settings.motif} executes ${stage}`);
+    const stages=settings.motif==='wheatfield'?['poppies','cornflowers','wheat','foliage']:['framework','blossoms','leaves','companions','foliage','filigree','jewels'];
+    for(const stage of stages)assert.ok(engine.stageCounts[stage]>0,`${settings.motif} executes ${stage}`);
     for(const count of Object.values(study.border.counts))assert.ok(count>0,'Three motif scales survive the thinner domain');
     const stems=new Set(study.border.parts.filter(p=>p.kind==='stem').map(p=>p.eventId));
     for(const event of engine.events)if(event.path.length>1)assert.ok(stems.has(event.id),'Visible stems survive the edge-domain print check');

@@ -6,10 +6,13 @@ import {textureParentEligible} from './filigree.js';
 import {PHOTO_ARRANGEMENTS} from './photo-arrangements.js';
 import {WILD_ARRANGEMENTS,isWild,initializeWild,wildStageLimit,wildTarget,wildParents,proposeWild} from './wild-arrangements.js';
 import {supportFlower,hasFlowerAxis,flowerStemWidth} from './flower-support.js';
+import {wheatfieldStudy} from './wheatfield.js';
+import {proposeField} from './field-growth.js';
 import {NOUVEAU,isNouveau,plannedNouveau,initializeNouveau,nouveauTarget,nouveauParent,proposeNouveau,nouveauScroll,nouveauCompanion,nouveauFoliage,nouveauJewel} from './nouveau.js';
 export {cubic,leafShape} from './curves.js';
 export const ARRANGEMENTS = {
   ...NOUVEAU,
+  wheatfield:wheatfieldStudy,
   ...PHOTO_ARRANGEMENTS,
   ...WILD_ARRANGEMENTS,
   spirals: {name:'Curling vines', reference:'Spiral experiment · Fig. 12', description:'The original exploratory spiral rule.', stages:['spirals']},
@@ -211,6 +214,7 @@ function vase(engine,goal,parent,hand) {
 }
 
 export function proposeArrangement(engine,goal,parent,hand) {
+  if(engine.pattern==='wheatfield'&&engine.stage!=='framework')return proposeField(engine,goal,parent,hand);
   if(isWild(engine.pattern))return proposeWild(engine,goal,parent,hand);
   if(isNouveau(engine.pattern))return plannedNouveau(engine)?proposeNouveau(engine,goal,parent,hand):engine.stage==='companions'?nouveauCompanion(engine,goal,parent,hand):engine.stage==='foliage'?nouveauFoliage(engine,goal,parent,hand):engine.stage==='jewels'?nouveauJewel(engine,goal,parent,hand):nouveauScroll(engine,goal,parent,hand);
   if(engine.pattern==='flowers')return flowerChain(engine,goal,parent,hand);
@@ -220,4 +224,5 @@ export function proposeArrangement(engine,goal,parent,hand) {
   return null;
 }
 export const plannedStage=engine=>isWild(engine.pattern)||plannedNouveau(engine)||(engine.pattern==='vase'&&['anchors','connections'].includes(engine.stage));
-export const eligibleParent=(engine,p)=>!(p.event>=0&&visitorEvent(engine.events[p.event]))&&(!isNouveau(engine.pattern)||(p.event>=0&&!engine.events[p.event].frame&&!engine.events[p.event].companion&&textureParentEligible(engine,p)));
+export const eligibleParent=(engine,p)=>
+  !(p.event>=0&&visitorEvent(engine.events[p.event]))&&(!isNouveau(engine.pattern)||(p.event>=0&&!engine.events[p.event].frame&&!engine.events[p.event].companion&&textureParentEligible(engine,p)));

@@ -32,7 +32,7 @@ function audit(engine){
   }
   assert.ok(flowers>0);return {pattern:engine.pattern,flowers,blades,angles};
 }
-export async function runFlowerSupportTests({patterns=['iris','ginkgo','rose','photo-hydrangea','photo-meadow','photo-flemish','botanical-hydrangea','botanical-meadow','botanical-flemish','layered'],stress=true}={}){
+export async function runFlowerSupportTests({patterns=['lily','iris','ginkgo','rose','photo-hydrangea','photo-meadow','photo-flemish','botanical-hydrangea','botanical-meadow','botanical-flemish','layered'],stress=true}={}){
   const results=[];
   for(const pattern of patterns){
     const engine=complete(new GrowthEngine({pattern,...(ARRANGEMENTS[pattern].preset||{kind:'arch',aspect:.65}),cell:.8})),checked=audit(engine);results.push({pattern,flowers:checked.flowers,blades:checked.blades});
@@ -44,6 +44,16 @@ export async function runFlowerSupportTests({patterns=['iris','ginkgo','rose','p
   assert.equal(JSON.stringify(flower.center),center);assert.deepEqual(path.slice(0,20),original.slice(0,20));assert.ok(path.length<original.length+25);
   const radial={variant:'rose',center:{...flower.center},radius:8,angle:.6};assert.equal(supportFlower(original,radial),original);assert.equal(radial.angle,.6,'Face-on radial flowers retain their authored rotation');
   if(stress){
+    for(const kind of ['arch','ellipse','rectangle']){
+      const panel=complete(new GrowthEngine({pattern:'lily',kind,aspect:.65,randomSeed:11,maxRadius:20,cell:.8}));
+      audit(panel);
+      const blooms=panel.events.filter(e=>e.stage==='blossoms').map(e=>e.flower);
+      for(const [variant,count,color] of [['lily',3,'#ffb5ce'],['harebell',4,'#6ec7fa']]){
+        const flowers=blooms.filter(m=>m.variant===variant);
+        assert.equal(flowers.length,count,`All ${variant} stems bloom at maximum scale on a narrow ${kind}`);
+        assert.ok(flowers.every(m=>motifGeometry(m,'lily',2).some(p=>p.fill===color)));
+      }
+    }
     for(const pattern of ['photo-meadow','botanical-meadow'])for(const filigreeStyle of ['flowing','free'])audit(complete(new GrowthEngine({pattern,...ARRANGEMENTS[pattern].preset,randomSeed:105,filigreeStyle,cell:.8})));
     for(const settings of [{randomSeed:327,maxRadius:7,detail:1,canvasSize:1},{randomSeed:504,maxRadius:20,detail:3,canvasSize:1.5}])audit(complete(new GrowthEngine({pattern:'botanical-meadow',...ARRANGEMENTS['botanical-meadow'].preset,...settings,cell:.8})));
   }

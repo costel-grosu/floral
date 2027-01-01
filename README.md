@@ -43,10 +43,22 @@ Three.js **0.180.0** and its MIT license are included in `vendor/three/`; no `np
 | Wild motif cabinet | `/experiments/` | Six interactive compositions and 38 reusable vector motifs |
 | Photo motif sheet | `/photos/derived/motif-sheet.html` | Extracted shapes, sampled palettes and graphic/detail interpretations |
 
+### Background and motif colors
+
+Every arrangement in the Floral lab has independent **Background** and **Motif** controls. Pick **Solid**, **Paint wash** or **Gold leaf**, then choose a swatch or edit the color squares. The second square sets the lower end of the wash. **Palette** follows the current color scheme.
+
+Try a motif swatch or pick a custom color to generate lighter and darker petal tones. You can also edit **Leaves** and **Stems**. **Reset inks** clears these edits while keeping the background. **Shuffle colors** keeps an explicitly selected background and varies the artwork. **Original** clears all color changes.
+
+For a starting combination, open **Art Nouveau** and choose [Cherry irises](http://127.0.0.1:8765/?gold=cherry), [Flame lilies](http://127.0.0.1:8765/?gold=flame), [Azalea pink roses](http://127.0.0.1:8765/?gold=pink) or the [Jade meadow](http://127.0.0.1:8765/?gold=jade). Try **More gold** and move **Light angle** to sweep the reflection over the panel. **Orbit** changes the viewing angle.
+
+**Gold sheen** controls the strength of the reflection independently of the angle. It starts at 24%. The bookshelf saves the petal colors, ground and lighting. SVG exports use a fixed gradient for the reflection. **Original** restores the motif's standard colors.
+
 ## What you can explore
 
-- **20 arrangements:** three Art Nouveau studies, six photo-derived interpretations, six wild studies and five paper-inspired studies. Motifs include irises, roses, ginkgo, hydrangeas, butterflies, water lilies, pomegranates, ferns, bamboo, orchids, tulips and maple leaves.
-- **Growth at three scales:** adjust canvas size, motif scale, fill density and family count. Watch a new variation appear progressively, pause it, replay its seed or step through the growth rules. Art Nouveau and photo studies progress through seven stages, from framework to tiny accents.
+- **22 arrangements** span five Art Nouveau studies, six photo-derived interpretations, six wild studies and five paper-inspired studies. Choose **Art Nouveau → Lilies & harebells** to grow pink lilies and sky-blue bells on intertwined gold stems. Try the six flower color pairs **A–F** under **Shuffle colors** or select **Original** to return to pink and sky blue.
+- **Art Nouveau → Golden wheatfield** grows an arch of wheat around poppies and cornflowers on Spruce. Compare **Windswept meadow** for the same flowers amid lighter wheat, or **Poppies & cornflowers** to explore the branching alone. Choose a background above the gallery to recolor the drawing in place. In **Experiment**, change the shared sway or hide wheat and foliage to see the stems. **Flowers, wheat and foliage** lets each species use a fixed target or scale with the panel area.
+- **Art Nouveau → Cornflower V2b** opens a pale blue flower with nine outer florets and a small violet center. Compare it with the original ten in **V2** or the six in **V5** and **V6**. The gallery cards select each version's colors. Use **Blue flowers** to change the shape alone, then try **Classic**, **Field**, **Pale** or **Electric** with pairs **D–F**.
+- **Growth at three scales:** adjust canvas size, motif scale, fill density and family count. Watch a new variation appear progressively, pause it, replay its seed or step through the growth rules. The other Art Nouveau and photo studies progress through seven stages, from framework to tiny accents.
 - **Color and detail:** coordinated palette shuffling, engraved veins and contours, ornate hatching, and three filigree treatments. Presentation changes can reuse the existing layout.
 - **Multiple views:** Plan, Orbit, Bas-relief and Floating; wrap the same ornament onto a ceramic vase or Möbius strip. Reverse faces use complementary colors.
 - **Inspect the algorithm:** distance-field heatmaps, clearance gradients, contours, collision proxies, candidate targets and adaptive-cell overlays.
@@ -56,7 +68,7 @@ The app opens with a finished reference composition. To try another, choose a mo
 
 ### Illuminated pages
 
-The page editor adapts the main lab's growth engine to a rectangular margin while excluding the writing area. Six motif families share the same plant geometry and growth stages. Edit the title and prose, typography, flower scale, packing, fullness, stem curves, palette and border background. Earlier ordered-repeat and free-margin experiments remain available.
+The page editor adapts the main lab's growth engine to a rectangular margin while excluding the writing area. The seven motif families include [Golden wheatfield](manuscript/index.html?motif=wheatfield), with a pale Celadon ground and a separate control for wheat density. Edit the title and prose, typography, flower scale, packing, fullness, stem curves, palette and border background. Earlier ordered-repeat and free-margin experiments remain available.
 
 SVG export preserves text elements; printing uses an A4 layout. Overflow stays visible, and **Fit text to this page** adjusts typography without rewriting the text. Downloads and printing wait for completed growth and fitting text.
 

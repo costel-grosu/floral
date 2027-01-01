@@ -28,10 +28,10 @@ export function runFoliageGeometryTests(){
   assert.equal(rose.leaves.length,5,'A compound rose leaf has two pairs plus its terminal leaflet');
   assert.ok(rose.leaves.every(leaf=>rose.path.some(p=>dist(p,leaf.base)<1e-8)),'Every leaflet joins the shared rachis');
   assert.ok(dist(rose.leaves.at(-1).base,rose.path.at(-1))<1e-8);
-  return ['Eight foliage silhouettes and venation systems stay in bounds and build finite flat/raised meshes','Rose leaflets join a visible shared rachis; sword, strap, ovate and fan proportions are distinct'];
+  return ['Foliage silhouettes and venation systems stay in bounds and build finite flat/raised meshes','Rose leaflets join a visible shared rachis; sword, strap, ovate and fan proportions are distinct'];
 }
 
-export function runFoliageAttachmentTests(patterns=['iris','ginkgo','rose','photo-hydrangea','photo-meadow','photo-flemish']){
+export function runFoliageAttachmentTests(patterns=['lily','iris','ginkgo','rose','photo-hydrangea','photo-meadow','photo-flemish']){
   const results=[];
   for(const pattern of patterns){
     const engine=new GrowthEngine({pattern,...ARRANGEMENTS[pattern].preset}),models=new Set();while(!engine.done)engine.advance();
@@ -43,7 +43,7 @@ export function runFoliageAttachmentTests(patterns=['iris','ginkgo','rose','phot
         assert.ok(supportingPaths.some(path=>path.some(p=>dist(p,leaf.base)<1e-8)),'Every blade or leaflet has a real stem attachment');
       }
     }
-    const primary={iris:'iris',ginkgo:'ginkgo',rose:'rose','photo-hydrangea':'hydrangea','photo-meadow':'buddleia','photo-flemish':'tulip'}[pattern];
+    const primary={lily:'lily',iris:'iris',ginkgo:'ginkgo',rose:'rose','photo-hydrangea':'hydrangea','photo-meadow':'buddleia','photo-flemish':'tulip'}[pattern];
     assert.ok(models.has(primary));if(pattern==='photo-flemish')for(const model of ['tulip','poppy','hydrangea'])assert.ok(models.has(model));
     assert.ok(!engine.events.flatMap(e=>e.decorations).some(d=>['fern','acanthus','broad','nouveau'].includes(d.variant)),'Matched foliage replaces the shared generic filler cycle');
     results.push(`${pattern}: attached, inherited foliage (${[...models].join(', ')})`);
